@@ -1,0 +1,33 @@
+{
+  "name": "fold-engine-site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "engine": "node scripts/bundle-engine.mjs",
+    "predev": "node scripts/bundle-engine.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/bundle-engine.mjs",
+    "build": "next build",
+    "start": "next start",
+    "pretypecheck": "node scripts/bundle-engine.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "earcut": "^3.3.0",
+    "next": "^16.5.3",
+    "polygon-clipping": "^0.15.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}
