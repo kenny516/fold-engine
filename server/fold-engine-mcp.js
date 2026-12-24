@@ -1742,8 +1742,51 @@ var require_polygon_clipping_cjs = __commonJS({
 });
 
 // src/mcp.ts
-import { resolve as resolve2 } from "node:path";
+import { resolve as resolve3 } from "node:path";
 import { createInterface } from "node:readline";
+
+// src/mcp/protocol.ts
+var VERSION = "0.1.0";
+var PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+var text = (t, structured) => ({ content: [{ type: "text", text: t }], ...structured ? { structuredContent: structured } : {} });
+var fail = (t) => ({ content: [{ type: "text", text: t }], isError: true });
+var INSTRUCTIONS = "Packaging engine: call list_box_templates, then make_box with inside sizes in mm. Only call a pattern ready when the result says it folds correctly.";
+function handle(msg, tools2) {
+  const reply = (result) => ({ jsonrpc: "2.0", id: msg.id, result });
+  const error = (code, message) => ({ jsonrpc: "2.0", id: msg.id ?? null, error: { code, message } });
+  const isRequest = msg && msg.id !== void 0 && msg.id !== null;
+  if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return error(-32600, "Invalid request");
+  switch (msg.method) {
+    case "initialize": {
+      const asked = msg.params?.protocolVersion;
+      return reply({
+        protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "fold-engine", title: "Fold Engine", version: VERSION },
+        instructions: INSTRUCTIONS
+      });
+    }
+    case "ping":
+      return reply({});
+    case "tools/list":
+      return reply({ tools: tools2.map(({ run, ...t }) => t) });
+    case "tools/call": {
+      const tool = tools2.find((t) => t.name === msg.params?.name);
+      if (!tool) return error(-32602, `Unknown tool: ${msg.params?.name}`);
+      try {
+        return reply(tool.run(msg.params?.arguments ?? {}));
+      } catch (e) {
+        return reply(fail(e.message));
+      }
+    }
+    default:
+      if (!isRequest) return null;
+      return error(-32601, `Method not found: ${msg.method}`);
+  }
+}
+
+// src/mcp/tools.ts
+import { resolve as resolve2 } from "node:path";
 
 // src/geometry/vec.ts
 var EPS = 1e-6;
@@ -3941,26 +3984,28 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 var here = dirname(fileURLToPath(import.meta.url));
 var THREE_VERSION = "0.188.0";
-function viewerTags() {
+function viewerTags(viewerModule) {
+  if (viewerModule) return moduleTags(viewerModule);
   for (const p of [join(here, "viewer.js"), join(here, "../viewer.js"), join(here, "../../dist/viewer.js")]) {
     if (existsSync(p)) return `<script>${readFileSync(p, "utf8").replace(/<\/script/gi, "<\\/script")}</script>`;
   }
   for (const p of [join(here, "viewer.esm.js"), join(here, "../server/viewer.esm.js"), join(here, "../../server/viewer.esm.js")]) {
-    if (existsSync(p)) {
-      const cdn = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
-      const map = { imports: { three: `${cdn}/build/three.module.js`, "three/examples/jsm/": `${cdn}/examples/jsm/` } };
-      return `<script type="importmap">${JSON.stringify(map)}</script>
-<script type="module">${readFileSync(p, "utf8").replace(/<\/script/gi, "<\\/script")}</script>`;
-    }
+    if (existsSync(p)) return moduleTags(readFileSync(p, "utf8"));
   }
   throw new Error("The 3D viewer is missing. Run `npm run build` first.");
+}
+function moduleTags(code) {
+  const cdn = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
+  const map = { imports: { three: `${cdn}/build/three.module.js`, "three/examples/jsm/": `${cdn}/examples/jsm/` } };
+  return `<script type="importmap">${JSON.stringify(map)}</script>
+<script type="module">${code.replace(/<\/script/gi, "<\\/script")}</script>`;
 }
 var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 var safeJson = (v) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 function slugify(s) {
   return s.replace(/×/g, "x").toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 60) || "pattern";
 }
-function toPreviewHtml(p, report) {
+function toPreviewHtml(p, report, opts = {}) {
   const piece = report.measurements.pieces[0];
   const inside = p.view?.caption ?? (piece ? `Inside ${piece.inside.map((v) => Math.round(v)).join(" \xD7 ")} mm` : "");
   const sub = [inside, `${p.material.thickness} mm ${p.material.finish} board`, `${p.panels.length} panels`, p.pieces.length > 1 ? `${p.pieces.length} pieces` : ""].filter(Boolean).join("  \xB7  ");
@@ -4057,7 +4102,7 @@ body.show-dieline #dieline { transform: none; }
   <div class="dl-foot"><button id="dl-svg" class="primary">Download SVG</button><button id="dl-dxf">Download DXF</button></div>
 </aside>
 <script>window.__FOLD__ = ${safeJson(payload)};</script>
-${viewerTags()}
+${viewerTags(opts.viewerModule)}
 </body>
 </html>`;
 }
@@ -4160,170 +4205,124 @@ function reportText(p, r, files = {}) {
   return L.join("\n");
 }
 
-// src/mcp.ts
-var VERSION = "0.1.0";
-var PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-var defaultOut = () => resolve2(process.env.FOLD_ENGINE_OUT ?? "fold-engine-output");
+// src/mcp/tools.ts
 var parseSheet = (s) => {
   if (typeof s !== "string" || !s) return void 0;
   const m = /^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)$/i.exec(s.trim());
   return m ? [Number(m[1]), Number(m[2])] : s;
 };
 var sheetProp = { type: "string", description: `Sheet the layout must fit: ${Object.keys(SHEETS).join(", ")}, or "WxH" in mm (e.g. "500x700").` };
-var formatsProp = {
+var formatsProp = (dflt) => ({
   type: "array",
   items: { type: "string", enum: ALL_FORMATS },
-  description: "Files to write. svg = printable dieline, cricut / laser = machine cut files, dxf = CAD / laser, json = editable pattern, preview = animated 3D fold preview (HTML). Default: svg, dxf, json, preview."
-};
-var patternProps = {
-  pattern: { type: "object", description: "A pattern object (the JSON written by make_box, possibly edited). Give this or path." },
-  path: { type: "string", description: "Path to a pattern .json file. Give this or pattern." }
-};
-var text = (t, structured) => ({ content: [{ type: "text", text: t }], ...structured ? { structuredContent: structured } : {} });
-var fail = (t) => ({ content: [{ type: "text", text: t }], isError: true });
-var getPattern = (a) => {
-  if (typeof a.path === "string" && a.path) return loadPattern(resolve2(a.path));
-  if (a.pattern) return asPattern(typeof a.pattern === "string" ? JSON.parse(a.pattern) : a.pattern);
-  throw new Error("Give either `pattern` or `path`.");
-};
+  description: `Outputs. svg = printable dieline, cricut / laser = machine cut files, dxf = CAD / laser, json = editable pattern, preview = animated 3D fold preview. Default: ${dflt}.`
+});
+var patternProps = (withPath) => ({
+  pattern: { type: "object", description: `A pattern object (the JSON from make_box, possibly edited).${withPath ? " Give this or path." : ""}` },
+  ...withPath ? { path: { type: "string", description: "Path to a pattern .json file. Give this or pattern." } } : {}
+});
+var paramsProp = { type: "object", additionalProperties: { type: ["number", "string"] }, description: 'Template parameters, e.g. {"length": 60, "width": 40, "height": 100, "thickness": 0.4, "finish": "white"}. Missing ones use defaults.' };
+var templateProp = { type: "string", enum: TEMPLATES.map((t) => t.id), description: "Template id from list_box_templates." };
 var getFormats = (f2) => {
   if (!Array.isArray(f2)) return void 0;
   const bad = f2.filter((x) => !ALL_FORMATS.includes(x));
   if (bad.length) throw new Error(`Unknown format ${bad.join(", ")}. Use: ${ALL_FORMATS.join(", ")}.`);
   return f2;
 };
-var TOOLS = [
-  {
-    name: "list_box_templates",
-    title: "List box templates",
-    description: "List the parametric box families the fold engine can build (tuck end cartons, trays, lid boxes, drawers, prisms, displays), with when to use each and every parameter with its unit, default and range. Call this first to choose a template.",
-    inputSchema: { type: "object", properties: {} },
-    annotations: { readOnlyHint: true },
-    run() {
-      const t = describeTemplates();
-      const lines = t.map((x) => [
-        `## ${x.id} \u2014 ${x.name}`,
-        x.summary,
-        `Use for: ${x.useFor}`,
-        "Parameters:",
-        ...x.params.map((p) => `  - ${p.name}${p.unit ? ` (${p.unit})` : ""}: ${p.description} Default ${p.default}${p.min !== void 0 ? `, min ${p.min}` : ""}${p.max !== void 0 ? `, max ${p.max}` : ""}${p.options ? `, one of ${p.options.join(" | ")}` : ""}.`)
-      ].join("\n"));
-      return text(`All sizes are inside sizes in millimetres: the product must fit in them. Add a little play (1-2 mm) around the product.
+var build2 = (a) => {
+  try {
+    return buildFromTemplate(String(a.template), a.params ?? {});
+  } catch (e) {
+    return fail(e instanceof ParamError ? `Invalid parameters:
+- ${e.errors.join("\n- ")}` : e.message);
+  }
+};
+var isResult = (x) => !!x && typeof x === "object" && "content" in x;
+var listTool = {
+  name: "list_box_templates",
+  title: "List box templates",
+  description: "List the parametric box families the fold engine can build (tuck end cartons, trays, lid boxes, drawers, prisms, displays), with when to use each and every parameter with its unit, default and range. Call this first to choose a template.",
+  inputSchema: { type: "object", properties: {} },
+  annotations: { readOnlyHint: true },
+  run() {
+    const t = describeTemplates();
+    const lines = t.map((x) => [
+      `## ${x.id} \u2014 ${x.name}`,
+      x.summary,
+      `Use for: ${x.useFor}`,
+      "Parameters:",
+      ...x.params.map((p) => `  - ${p.name}${p.unit ? ` (${p.unit})` : ""}: ${p.description} Default ${p.default}${p.min !== void 0 ? `, min ${p.min}` : ""}${p.max !== void 0 ? `, max ${p.max}` : ""}${p.options ? `, one of ${p.options.join(" | ")}` : ""}.`)
+    ].join("\n"));
+    return text(`All sizes are inside sizes in millimetres: the product must fit in them. Add a little play (1-2 mm) around the product.
 
 ${lines.join("\n\n")}`, { templates: t });
-    }
-  },
-  {
-    name: "make_box",
-    title: "Make a box pattern",
-    description: "Build a box from a template and its sizes, fold it in 3D to check it (fold lines, closing edges, glue flaps, lids, collisions, size, closed sides, sheet size), and write the cut files and an animated 3D preview. Read the result: if it says NOT READY, change the parameters as the fixes suggest and call again.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        template: { type: "string", enum: TEMPLATES.map((t) => t.id), description: "Template id from list_box_templates." },
-        params: { type: "object", additionalProperties: { type: ["number", "string"] }, description: 'Template parameters, e.g. {"length": 60, "width": 40, "height": 100, "thickness": 0.4, "finish": "white"}. Missing ones use defaults.' },
-        sheet: sheetProp,
-        formats: formatsProp,
-        out_dir: { type: "string", description: "Folder for the files. Default: ./fold-engine-output (or $FOLD_ENGINE_OUT)." },
-        name: { type: "string", description: "Base name for the files." }
-      },
-      required: ["template"]
-    },
-    run(a) {
-      let p;
-      try {
-        p = buildFromTemplate(String(a.template), a.params ?? {});
-      } catch (e) {
-        return fail(e instanceof ParamError ? `Invalid parameters:
-- ${e.errors.join("\n- ")}` : e.message);
-      }
-      const report = validate(p, { sheet: parseSheet(a.sheet) });
-      const files = writePattern(p, report, a.out_dir ? resolve2(a.out_dir) : defaultOut(), getFormats(a.formats), a.name);
-      return text(reportText(p, report, files), { ok: report.ok, report, files });
-    }
-  },
-  {
-    name: "check_pattern",
-    title: "Check a pattern",
-    description: "Fold any pattern (a template result you edited, or one you wrote yourself: panels with outlines in mm, a parent panel, a fold line and an angle each) and report every problem with a fix. Use it to design custom shapes: edit the JSON, check, repeat until it folds correctly.",
-    inputSchema: { type: "object", properties: { ...patternProps, sheet: sheetProp } },
-    annotations: { readOnlyHint: true },
-    run(a) {
-      const p = getPattern(a);
-      const report = validate(p, { sheet: parseSheet(a.sheet) });
-      return text(reportText(p, report), { ok: report.ok, report });
-    }
-  },
-  {
-    name: "export_pattern",
-    title: "Export a pattern",
-    description: "Write cut files (SVG, Cricut, laser, DXF), the pattern JSON and the 3D fold preview for a pattern object or file.",
-    inputSchema: {
-      type: "object",
-      properties: { ...patternProps, formats: formatsProp, out_dir: { type: "string", description: "Folder for the files." }, name: { type: "string", description: "Base name for the files." }, sheet: sheetProp }
-    },
-    run(a) {
-      const p = getPattern(a);
-      const report = validate(p, { sheet: parseSheet(a.sheet) });
-      const files = writePattern(p, report, a.out_dir ? resolve2(a.out_dir) : defaultOut(), getFormats(a.formats) ?? ALL_FORMATS, a.name);
-      return text(reportText(p, report, files), { ok: report.ok, files });
-    }
   }
-];
-function handle(msg) {
-  const reply = (result) => ({ jsonrpc: "2.0", id: msg.id, result });
-  const error = (code, message) => ({ jsonrpc: "2.0", id: msg.id ?? null, error: { code, message } });
-  const isRequest = msg.id !== void 0 && msg.id !== null;
-  switch (msg.method) {
-    case "initialize": {
-      const asked = msg.params?.protocolVersion;
-      return reply({
-        protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
-        capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "fold-engine", title: "Fold Engine", version: VERSION },
-        instructions: "Packaging engine: call list_box_templates, then make_box with inside sizes in mm. Only call a pattern ready when the result says it folds correctly."
-      });
-    }
-    case "ping":
-      return reply({});
-    case "tools/list":
-      return reply({ tools: TOOLS.map(({ run, ...t }) => t) });
-    case "tools/call": {
-      const tool = TOOLS.find((t) => t.name === msg.params?.name);
-      if (!tool) return error(-32602, `Unknown tool: ${msg.params?.name}`);
-      try {
-        return reply(tool.run(msg.params?.arguments ?? {}));
-      } catch (e) {
-        return reply(fail(e.message));
-      }
-    }
-    default:
-      if (!isRequest) return null;
-      return error(-32601, `Method not found: ${msg.method}`);
-  }
-}
-function serve() {
-  const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  const send = (o) => process.stdout.write(JSON.stringify(o) + "\n");
-  rl.on("line", (line) => {
-    if (!line.trim()) return;
-    let msg;
-    try {
-      msg = JSON.parse(line);
-    } catch {
-      send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
-      return;
-    }
-    const batch = Array.isArray(msg) ? msg : [msg];
-    for (const m of batch) {
-      const r = handle(m);
-      if (r) send(r);
-    }
-  });
-}
-serve();
-export {
-  TOOLS,
-  VERSION,
-  handle
 };
+var CHECK_DESC = "Fold any pattern (a template result you edited, or one you wrote yourself: panels with outlines in mm, a parent panel, a fold line and an angle each) and report every problem with a fix. Use it to design custom shapes: edit the JSON, check, repeat until it folds correctly.";
+var MAKE_DESC = "Build a box from a template and its sizes, fold it in 3D to check it (fold lines, closing edges, glue flaps, lids, collisions, size, closed sides, sheet size), and return the cut files and an animated 3D preview. Read the result: if it says NOT READY, change the parameters as the fixes suggest and call again.";
+function localTools(defaultOut) {
+  const getPattern = (a) => {
+    if (typeof a.path === "string" && a.path) return loadPattern(resolve2(a.path));
+    if (a.pattern) return asPattern(typeof a.pattern === "string" ? JSON.parse(a.pattern) : a.pattern);
+    throw new Error("Give either `pattern` or `path`.");
+  };
+  return [
+    listTool,
+    {
+      name: "make_box",
+      title: "Make a box pattern",
+      description: MAKE_DESC + " Files are written to out_dir.",
+      inputSchema: { type: "object", properties: { template: templateProp, params: paramsProp, sheet: sheetProp, formats: formatsProp("svg, dxf, json, preview"), out_dir: { type: "string", description: "Folder for the files. Default: ./fold-engine-output (or $FOLD_ENGINE_OUT)." }, name: { type: "string", description: "Base name for the files." } }, required: ["template"] },
+      run(a) {
+        const p = build2(a);
+        if (isResult(p)) return p;
+        const report = validate(p, { sheet: parseSheet(a.sheet) });
+        const files = writePattern(p, report, a.out_dir ? resolve2(a.out_dir) : defaultOut(), getFormats(a.formats), a.name);
+        return text(reportText(p, report, files), { ok: report.ok, report, files });
+      }
+    },
+    {
+      name: "check_pattern",
+      title: "Check a pattern",
+      description: CHECK_DESC,
+      inputSchema: { type: "object", properties: { ...patternProps(true), sheet: sheetProp } },
+      annotations: { readOnlyHint: true },
+      run(a) {
+        const p = getPattern(a);
+        const report = validate(p, { sheet: parseSheet(a.sheet) });
+        return text(reportText(p, report), { ok: report.ok, report });
+      }
+    },
+    {
+      name: "export_pattern",
+      title: "Export a pattern",
+      description: "Write cut files (SVG, Cricut, laser, DXF), the pattern JSON and the 3D fold preview for a pattern object or file.",
+      inputSchema: { type: "object", properties: { ...patternProps(true), formats: formatsProp("all"), out_dir: { type: "string", description: "Folder for the files." }, name: { type: "string", description: "Base name for the files." }, sheet: sheetProp } },
+      run(a) {
+        const p = getPattern(a);
+        const report = validate(p, { sheet: parseSheet(a.sheet) });
+        const files = writePattern(p, report, a.out_dir ? resolve2(a.out_dir) : defaultOut(), getFormats(a.formats) ?? ALL_FORMATS, a.name);
+        return text(reportText(p, report, files), { ok: report.ok, files });
+      }
+    }
+  ];
+}
+
+// src/mcp.ts
+var tools = localTools(() => resolve3(process.env.FOLD_ENGINE_OUT ?? "fold-engine-output"));
+var rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
+var send = (o) => process.stdout.write(JSON.stringify(o) + "\n");
+rl.on("line", (line) => {
+  if (!line.trim()) return;
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+    return;
+  }
+  for (const m of Array.isArray(msg) ? msg : [msg]) {
+    const r = handle(m, tools);
+    if (r) send(r);
+  }
+});

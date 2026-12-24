@@ -12,18 +12,21 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const THREE_VERSION = "0.188.0";
 
 /** The viewer: inlined (dist/viewer.js, works offline) when the build has it, otherwise the readable module build that loads three.js from jsDelivr. */
-function viewerTags(): string {
+function viewerTags(viewerModule?: string): string {
+  if (viewerModule) return moduleTags(viewerModule);
   for (const p of [join(here, "viewer.js"), join(here, "../viewer.js"), join(here, "../../dist/viewer.js")]) {
     if (existsSync(p)) return `<script>${readFileSync(p, "utf8").replace(/<\/script/gi, "<\\/script")}</script>`;
   }
   for (const p of [join(here, "viewer.esm.js"), join(here, "../server/viewer.esm.js"), join(here, "../../server/viewer.esm.js")]) {
-    if (existsSync(p)) {
-      const cdn = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
-      const map = { imports: { three: `${cdn}/build/three.module.js`, "three/examples/jsm/": `${cdn}/examples/jsm/` } };
-      return `<script type="importmap">${JSON.stringify(map)}</script>\n<script type="module">${readFileSync(p, "utf8").replace(/<\/script/gi, "<\\/script")}</script>`;
-    }
+    if (existsSync(p)) return moduleTags(readFileSync(p, "utf8"));
   }
   throw new Error("The 3D viewer is missing. Run `npm run build` first.");
+}
+
+function moduleTags(code: string): string {
+  const cdn = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
+  const map = { imports: { three: `${cdn}/build/three.module.js`, "three/examples/jsm/": `${cdn}/examples/jsm/` } };
+  return `<script type="importmap">${JSON.stringify(map)}</script>\n<script type="module">${code.replace(/<\/script/gi, "<\\/script")}</script>`;
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -33,7 +36,7 @@ export function slugify(s: string) {
   return s.replace(/×/g, "x").toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 60) || "pattern";
 }
 
-export function toPreviewHtml(p: Pattern, report: Report): string {
+export function toPreviewHtml(p: Pattern, report: Report, opts: { viewerModule?: string } = {}): string {
   const piece = report.measurements.pieces[0];
   const inside = p.view?.caption ?? (piece ? `Inside ${piece.inside.map((v) => Math.round(v)).join(" × ")} mm` : "");
   const sub = [inside, `${p.material.thickness} mm ${p.material.finish} board`, `${p.panels.length} panels`, p.pieces.length > 1 ? `${p.pieces.length} pieces` : ""].filter(Boolean).join("  ·  ");
@@ -130,7 +133,7 @@ body.show-dieline #dieline { transform: none; }
   <div class="dl-foot"><button id="dl-svg" class="primary">Download SVG</button><button id="dl-dxf">Download DXF</button></div>
 </aside>
 <script>window.__FOLD__ = ${safeJson(payload)};</script>
-${viewerTags()}
+${viewerTags(opts.viewerModule)}
 </body>
 </html>`;
 }

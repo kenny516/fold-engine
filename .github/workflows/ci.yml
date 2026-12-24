@@ -11,5 +11,5 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npm test
-      - name: Plugin server is up to date
-        run: git diff --exit-code -- server/
+      - name: Built servers are up to date
+        run: git diff --exit-code -- server/ remote/api/

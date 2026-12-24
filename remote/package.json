@@ -1,0 +1,7 @@
+{
+  "name": "fold-engine-mcp",
+  "private": true,
+  "type": "module",
+  "description": "Hosted fold-engine MCP server and 3D preview (built from ../src by npm run build in the repository root)",
+  "license": "MIT"
+}
