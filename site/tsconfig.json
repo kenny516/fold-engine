@@ -25,6 +25,12 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "earcut": [
+        "./node_modules/earcut"
+      ],
+      "polygon-clipping": [
+        "./node_modules/polygon-clipping"
       ]
     }
   },
