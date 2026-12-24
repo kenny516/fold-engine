@@ -51,7 +51,6 @@ export function Gallery() {
             </div>
             <h3>{SHORT[t.id].name}</h3>
             <p>{SHORT[t.id].line}</p>
-            <span className="open">Open in the workshop</span>
           </a>
         ))}
         <a className="mat cta-card" href="/workshop">

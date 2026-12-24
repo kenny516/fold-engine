@@ -68,7 +68,6 @@ export function HeroStage() {
       <div className="stage" ref={host} aria-hidden="true" />
       <p className="stage-caption" aria-live="off">
         <strong>{caption.name}</strong>
-        <span className="bar"><i style={{ width: `${Math.round(caption.share * 100)}%` }} /></span>
         <span>{caption.label}</span>
       </p>
     </div>

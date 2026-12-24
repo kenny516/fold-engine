@@ -130,6 +130,8 @@ export class FoldViewer {
   private outlines = new Map<string, THREE.Line>();
   private creaseLines: { line: THREE.LineSegments; panel: Panel }[] = [];
   private disposables: { dispose(): void }[] = [];
+  private baseMats: THREE.Material[] = [];
+  private hlMats: THREE.Material[] = [];
   private FRONT = new THREE.Vector3(0, 0, 1);
   private SIDE = new THREE.Vector3(1, 0, 0);
   private VIEW_DIR = new THREE.Vector3(0, 1, 1).normalize();
@@ -221,6 +223,12 @@ export class FoldViewer {
     const matEdge = new THREE.MeshStandardMaterial({ color: fin.edge, roughness: 0.95, metalness: 0 });
     const edgeLineMat = new THREE.LineBasicMaterial({ color: 0x3a2a1a, transparent: true, opacity: p.material.finish === "black" ? 0.5 : 0.16 });
     this.disposables.push(matOut, matIn, matEdge, edgeLineMat);
+    this.baseMats = [matOut, matIn, matEdge];
+    const hlOut = new THREE.MeshStandardMaterial({ color: 0xe8644f, roughness: 0.8, metalness: 0, emissive: 0x5a1208, emissiveIntensity: 0.35 });
+    const hlIn = new THREE.MeshStandardMaterial({ color: 0xf08a76, roughness: 0.9, metalness: 0 });
+    const hlEdge = new THREE.MeshStandardMaterial({ color: 0xa23a2a, roughness: 0.9, metalness: 0 });
+    this.hlMats = [hlOut, hlIn, hlEdge];
+    this.disposables.push(hlOut, hlIn, hlEdge);
     for (const panel of p.panels) {
       const geo = slab(panel, T);
       this.disposables.push(geo);
@@ -375,6 +383,13 @@ export class FoldViewer {
     if (this.controls) this.controls.target.copy(this.target);
     this.camera.position.copy(this.target).add(dir.clone().multiplyScalar(dist));
     this.camera.lookAt(this.target);
+  }
+
+  /** Paints the given panels red, for example the ones a failed check names. */
+  setHighlight(ids: string[]) {
+    const set = new Set(ids);
+    for (const [id, mesh] of this.meshes) mesh.material = set.has(id) ? this.hlMats : this.baseMats;
+    if (!this.raf) this.renderOnce();
   }
 
   /** Let the camera follow the box again after the user orbited. */

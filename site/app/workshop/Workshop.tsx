@@ -14,6 +14,13 @@ const SHEET_OPTIONS: [string, string][] = [
   ["none", "Any size"], ["A4", "A4"], ["A3", "A3"], ["letter", "US Letter"], ["tabloid", "Tabloid"],
   ["cricut-12x12", "Cricut mat 12 × 12 in"], ["cricut-12x24", "Cricut mat 12 × 24 in"],
 ];
+type Format = "print" | "cricut" | "laser" | "dxf";
+const FORMATS: { id: Format; name: string; ext: string; line: string }[] = [
+  { id: "print", name: "Print", ext: "SVG to print", line: "Cut, fold and glue marks with panel names. Print it, then cut by hand." },
+  { id: "cricut", name: "Cricut", ext: "Cricut SVG", line: "Cut and score lines only, for Cricut Design Space or Silhouette Studio." },
+  { id: "laser", name: "Laser", ext: "laser SVG", line: "Red cuts and blue scores, hairline strokes, for LightBurn or a laser shop." },
+  { id: "dxf", name: "DXF", ext: "DXF", line: "R12 DXF with cut and fold layers, for CAD and most cutting software." },
+];
 const FINISHES: [string, string, string][] = [["kraft", "Kraft", "#c4986a"], ["white", "White", "#f3f1ec"], ["black", "Black", "#242427"]];
 
 /** Slider range: the full range is long for some sizes, so the slider covers the useful part and the box takes any value. */
@@ -87,7 +94,8 @@ export function Workshop() {
   const [moved, setMoved] = useState(false);
   const [copied, setCopied] = useState(false);
   const [viewerReady, setViewerReady] = useState(false);
-  const [tab, setTab] = useState<"box" | "size" | "checks" | "files">("box");
+  const [tab, setTab] = useState<"box" | "size" | "files">("box");
+  const [format, setFormat] = useState<Format>("print");
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<FoldViewer | null>(null);
   const lastGood = useRef<Pattern | null>(null);
@@ -158,6 +166,13 @@ export function Workshop() {
     }
   }, [pattern, box, ready, viewerReady]);
 
+  // panels that a failed check names are painted red on the box
+  useEffect(() => {
+    const v = viewer.current;
+    if (!v || !result.pattern) return;
+    v.setHighlight((result.report?.issues ?? []).filter((i) => i.severity === "error").flatMap((i) => i.panels ?? []));
+  }, [result, viewerReady]);
+
   const setValue = useCallback((name: string, v: number | string) => setValues((cur) => ({ ...cur, [name]: v })), []);
   const choose = (id: string) => {
     if (id === box) return;
@@ -177,69 +192,70 @@ export function Workshop() {
   const caption = pattern?.view?.caption ?? (piece ? `Inside ${piece.inside.map((x) => Math.round(x)).join(" × ")} mm` : "");
   const sizeParams = template.params;
   const thickness = COMMON_PARAMS.find((p) => p.name === "thickness")!;
+  const fmt = FORMATS.find((f) => f.id === format)!;
+  const preview = pattern ? toSvg(pattern, { profile: format === "dxf" ? "laser" : format }).replace(/^<\?xml[^>]*>/, "").replace(/ width="[^"]*mm" height="[^"]*mm"/, "") : "";
+  const save = () => {
+    if (!pattern) return;
+    if (format === "dxf") download(`${slug}.dxf`, toDxf(pattern), "application/dxf");
+    else download(`${slug}${format === "print" ? "" : `-${format}`}.svg`, toSvg(pattern, { profile: format }), "image/svg+xml");
+  };
 
   return (
     <div className="ws">
       <header className="ws-top"><Nav current="workshop" /></header>
       <div className="ws-body" data-tab={tab}>
         <div className="ws-tabs" role="tablist" aria-label="Workshop panels">
-          {([["box", "Box"], ["size", "Size"], ["checks", "Checks"], ["files", "Files"]] as const).map(([id, name]) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-              {id === "checks" && report ? <span className={`tab-dot${report.ok ? "" : " bad"}`} aria-hidden="true" /> : null}
-              {name}
-              {id === "checks" && report && !report.ok ? <span className="sr-only"> (problems to fix)</span> : null}
-            </button>
+          {([["box", "Box"], ["size", "Size"], ["files", "Files"]] as const).map(([id, name]) => (
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name}</button>
           ))}
         </div>
         <aside className="ws-side" aria-label="Box settings">
           <section className="ws-sec" data-tab="box">
-          <h2 id="pick-box">Box</h2>
-          <div className="picker" role="radiogroup" aria-labelledby="pick-box">
-            {TEMPLATES.map((t) => (
-              <button key={t.id} role="radio" aria-checked={t.id === box} className="pick" onClick={() => choose(t.id)}>
-                <span className="thumb"><DielineArt pattern={thumbs[t.id]} stroke={2.2} fill="#efe3d3" label="" /></span>
-                <span><b>{SHORT[t.id].name}</b><span>{SHORT[t.id].line}</span></span>
-              </button>
-            ))}
-          </div>
+            <h2 id="pick-box">Box</h2>
+            <div className="picker" role="radiogroup" aria-labelledby="pick-box">
+              {TEMPLATES.map((t) => (
+                <button key={t.id} role="radio" aria-checked={t.id === box} className="pick" onClick={() => choose(t.id)}>
+                  <span className="thumb"><DielineArt pattern={thumbs[t.id]} stroke={2.2} fill="#efe3d3" label="" /></span>
+                  <span><b>{SHORT[t.id].name}</b><span>{SHORT[t.id].line}</span></span>
+                </button>
+              ))}
+            </div>
           </section>
 
           <section className="ws-sec" data-tab="size">
-          <h2>Size</h2>
-          {sizeParams.map((s) => (
-            <Field key={`${box}-${s.name}`} spec={s} value={Number(values[s.name])} onChange={(x) => setValue(s.name, x)} />
-          ))}
-
-          <h2 id="board">Board</h2>
-          <div className="swatches" role="radiogroup" aria-labelledby="board">
-            {FINISHES.map(([id, name, color]) => (
-              <button key={id} role="radio" aria-checked={values.finish === id} className="swatch" onClick={() => setValue("finish", id)}>
-                <i style={{ background: color }} />{name}
-              </button>
+            <h2>Inside size</h2>
+            {sizeParams.map((s) => (
+              <Field key={`${box}-${s.name}`} spec={s} value={Number(values[s.name])} onChange={(x) => setValue(s.name, x)} />
             ))}
-          </div>
-          <Field spec={thickness} value={Number(values.thickness)} onChange={(x) => setValue("thickness", x)} />
-
-          <h2><label htmlFor="sheet">Sheet</label></h2>
-          <select id="sheet" value={sheet} onChange={(e) => setSheet(e.target.value)}>
-            {SHEET_OPTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-          <p className="help" style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 0" }}>The checker warns when the dieline does not fit the sheet you cut from.</p>
+            <h2 id="board">Board</h2>
+            <div className="swatches" role="radiogroup" aria-labelledby="board">
+              {FINISHES.map(([id, name, color]) => (
+                <button key={id} role="radio" aria-checked={values.finish === id} className="swatch" onClick={() => setValue("finish", id)}>
+                  <i style={{ background: color }} />{name}
+                </button>
+              ))}
+            </div>
+            <Field spec={thickness} value={Number(values.thickness)} onChange={(x) => setValue("thickness", x)} />
+            <h2><label htmlFor="sheet">Sheet you cut from</label></h2>
+            <select id="sheet" value={sheet} onChange={(e) => setSheet(e.target.value)}>
+              {SHEET_OPTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
           </section>
         </aside>
 
         <section className="ws-stage mat" aria-label="3D preview">
           <div className="stage" ref={host} />
           <div className="ws-head">
-            <div>
-              <h1>{pattern?.name ?? template.name}</h1>
-              <p>{caption}{pattern ? `, ${pattern.material.thickness} mm ${pattern.material.finish} board` : ""}</p>
-            </div>
-            {report ? (
-              <a className={`badge${report.ok ? "" : " bad"}`} href="#checks" onClick={() => setTab("checks")}>
-                <span className="dot" />
-                {report.ok ? `Folds correctly, ${report.checks.length} checks passed` : `${errors.length} ${errors.length === 1 ? "problem" : "problems"} to fix`}
-              </a>
+            <h1>{SHORT[box].name}</h1>
+            <p>{caption}{pattern ? `, ${pattern.material.thickness} mm ${pattern.material.finish} board` : ""}</p>
+            {errors.length ? (
+              <div className="problems" role="status">
+                {errors.slice(0, 2).map((e, k) => (
+                  <p key={k}>{e.message} <span>{e.fix}</span></p>
+                ))}
+                {errors.length > 2 ? <p><span>{errors.length - 2} more in Files.</span></p> : null}
+                {errors.some((e) => e.panels?.length) ? <p className="hl-note">The panels to fix are red on the box.</p> : null}
+              </div>
             ) : null}
           </div>
           {result.errors.length ? <div className="stage-error" role="alert">{result.errors.join(" ")}</div> : null}
@@ -263,74 +279,54 @@ export function Workshop() {
               <button onClick={() => v?.setU(Infinity)}>Folded</button>
             </div>
           </div>
-          <span className="hint-orbit">Drag to turn, scroll to zoom</span>
         </section>
 
-        <aside className="ws-out" aria-label="Checks and files">
-          <div className="ws-sec" data-tab="checks">
-            <h2 id="checks">Checks</h2>
+        <aside className="ws-out" aria-label="Cut files">
+          <section className="ws-sec" data-tab="files">
+            <h2 id="fmt">Cut file</h2>
+            <div className="formats" role="radiogroup" aria-labelledby="fmt">
+              {FORMATS.map((f) => (
+                <button key={f.id} role="radio" aria-checked={format === f.id} onClick={() => setFormat(f.id)}>{f.name}</button>
+              ))}
+            </div>
+            <p className="fmt-line">{fmt.line}</p>
+            <div className={`sheet-preview fmt-${format}`} dangerouslySetInnerHTML={{ __html: preview }} />
             {report ? (
-              <>
-                <div className={`verdict-line${report.ok ? "" : " bad"}`}><span className="dot" />{report.ok ? "Ready to cut" : "Not ready yet"}</div>
-                <ul className="checks">
-                  {[...errors, ...warnings].map((i, k) => (
-                    <li key={`i${k}`} className={i.severity === "error" ? "fail" : "warn"}>
-                      <span className="m">{i.severity === "error" ? "✕" : "!"}</span>
-                      <span>{i.message}{i.fix ? <span className="fix">Fix: {i.fix}</span> : null}</span>
-                    </li>
-                  ))}
-                </ul>
-                <details className="more" open={!report.ok}>
-                  <summary>All {report.checks.length} checks</summary>
-                  <ul className="checks">
-                    {report.checks.map((c) => (
-                      <li key={c.name} className={c.passed ? "" : "fail"}>
-                        <span className="m">{c.passed ? "✓" : "✕"}</span>
-                        <span>{c.name}<span className="d">{c.detail}</span></span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </>
-            ) : <p className="help">Fix the size above to run the checks.</p>}
-          </div>
-
-          <div className="ws-sec" data-tab="files">
-            <h2>Dieline</h2>
-            {pattern ? (
-              <div className="dieline-box"><DielineArt pattern={pattern} cut="#16211c" fold="#2563eb" fill="#f7efe4" stroke={1} /></div>
-            ) : null}
-            {report ? (
-              <p className="dieline-meta">
-                Sheet {Math.round(report.measurements.sheet.width)} × {Math.round(report.measurements.sheet.height)} mm, cut {Math.round(report.measurements.cutLength)} mm, fold {Math.round(report.measurements.creaseLength)} mm
+              <p className="sheet-meta">
+                {Math.round(report.measurements.sheet.width)} × {Math.round(report.measurements.sheet.height)} mm layout, {Math.round(report.measurements.cutLength / 10)} cm of cuts, {Math.round(report.measurements.creaseLength / 10)} cm of folds
               </p>
             ) : null}
-            <div className="legend"><span><i />Cut</span><span><i className="fold" />Fold</span></div>
-          </div>
-
-          <div className="ws-sec" data-tab="files">
-            <h2>Download</h2>
-            <div className="downloads">
-              <button className="dl primary" disabled={!pattern} onClick={() => pattern && download(`${slug}.svg`, toSvg(pattern, { profile: "print" }), "image/svg+xml")}>
-                <b>Printable dieline (SVG)</b><span>Cut, fold and glue marks with labels, to print and cut by hand</span>
-              </button>
-              <button className="dl" disabled={!pattern} onClick={() => pattern && download(`${slug}-cricut.svg`, toSvg(pattern, { profile: "cricut" }), "image/svg+xml")}>
-                <b>Cricut / Silhouette</b><span>SVG, cut and score</span>
-              </button>
-              <button className="dl" disabled={!pattern} onClick={() => pattern && download(`${slug}-laser.svg`, toSvg(pattern, { profile: "laser" }), "image/svg+xml")}>
-                <b>Laser</b><span>SVG, red cut, blue score</span>
-              </button>
-              <button className="dl" disabled={!pattern} onClick={() => pattern && download(`${slug}.dxf`, toDxf(pattern), "application/dxf")}>
-                <b>DXF</b><span>LightBurn, CAD</span>
-              </button>
-              <button className="dl" disabled={!pattern} onClick={() => pattern && download(`${slug}.json`, JSON.stringify(pattern, null, 2), "application/json")}>
-                <b>Pattern JSON</b><span>For the CLI or your AI</span>
+            <button className="save" disabled={!pattern} onClick={save}>
+              {errors.length ? `Download anyway (${fmt.ext})` : `Download ${fmt.ext}`}
+            </button>
+            {errors.length ? <p className="save-warn">This box will not close properly until the problems above are fixed.</p> : null}
+            <div className="minor">
+              <button disabled={!pattern} onClick={() => pattern && download(`${slug}.json`, JSON.stringify(pattern, null, 2), "application/json")}>Pattern JSON</button>
+              <button onClick={async () => { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>
+                {copied ? "Link copied" : "Copy link"}
               </button>
             </div>
-            <button className="share" onClick={async () => { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>
-              {copied ? "Link copied" : "Copy a link to this box"}
-            </button>
-          </div>
+          </section>
+
+          <section className="ws-sec" data-tab="files">
+            <h2 id="checks">What the engine checked</h2>
+            {report ? (
+              <ul className="checks">
+                {[...errors, ...warnings].map((i, k) => (
+                  <li key={`i${k}`} className={i.severity === "error" ? "fail" : "warn"}>
+                    <span className="m" aria-hidden="true">{i.severity === "error" ? "✕" : "!"}</span>
+                    <span>{i.message}{i.fix ? <span className="fix">{i.fix}</span> : null}</span>
+                  </li>
+                ))}
+                {report.checks.map((c) => (
+                  <li key={c.name} className={c.passed ? "" : "fail"}>
+                    <span className="m" aria-hidden="true">{c.passed ? "✓" : "✕"}</span>
+                    <span>{c.name}<span className="d">{c.detail}</span></span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="fmt-line">Fix the size to run the checks.</p>}
+          </section>
         </aside>
       </div>
     </div>

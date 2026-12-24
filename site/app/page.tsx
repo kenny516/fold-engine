@@ -4,6 +4,7 @@ import { HeroStage } from "@/components/HeroStage";
 import { CheckReport } from "@/components/CheckReport";
 import { Gallery } from "@/components/Gallery";
 import { ConnectTabs } from "@/components/ConnectTabs";
+import { Outputs } from "@/components/Outputs";
 
 const MARKS = Array.from({ length: 30 }, (_, i) => i);
 
@@ -84,15 +85,10 @@ export default function Home() {
             <li>
               <h3>Download the files for your machine</h3>
               <p>Print and cut by hand, or send the lines straight to a cutter.</p>
-              <div className="chips">
-                <span className="chip">Printable SVG</span>
-                <span className="chip">Cricut SVG</span>
-                <span className="chip">Laser SVG</span>
-                <span className="chip">DXF</span>
-                <span className="chip">Pattern JSON</span>
-              </div>
+
             </li>
           </ol>
+          <Outputs />
         </div>
       </section>
 

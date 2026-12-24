@@ -11,3 +11,4 @@ export { cutSegments, creases } from "../../src/lines.js";
 export { transforms, stepState } from "../../src/fold.js";
 export type { Pattern, Panel } from "../../src/pattern.js";
 export type { Affine } from "../../src/geometry/vec.js";
+export { reportText } from "../../src/summary.js";
