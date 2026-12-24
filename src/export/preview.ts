@@ -8,9 +8,22 @@ import { toDxf } from "./dxf.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-function viewerScript(): string {
-  for (const p of [join(here, "viewer.js"), join(here, "../viewer.js"), join(here, "../../dist/viewer.js")]) if (existsSync(p)) return readFileSync(p, "utf8");
-  throw new Error("The 3D viewer bundle is missing. Run `npm run build` first.");
+/** three.js version the module viewer loads from jsDelivr when no inlined bundle is available. */
+export const THREE_VERSION = "0.188.0";
+
+/** The viewer: inlined (dist/viewer.js, works offline) when the build has it, otherwise the readable module build that loads three.js from jsDelivr. */
+function viewerTags(): string {
+  for (const p of [join(here, "viewer.js"), join(here, "../viewer.js"), join(here, "../../dist/viewer.js")]) {
+    if (existsSync(p)) return `<script>${readFileSync(p, "utf8").replace(/<\/script/gi, "<\\/script")}</script>`;
+  }
+  for (const p of [join(here, "viewer.esm.js"), join(here, "../server/viewer.esm.js"), join(here, "../../server/viewer.esm.js")]) {
+    if (existsSync(p)) {
+      const cdn = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
+      const map = { imports: { three: `${cdn}/build/three.module.js`, "three/examples/jsm/": `${cdn}/examples/jsm/` } };
+      return `<script type="importmap">${JSON.stringify(map)}</script>\n<script type="module">${readFileSync(p, "utf8").replace(/<\/script/gi, "<\\/script")}</script>`;
+    }
+  }
+  throw new Error("The 3D viewer is missing. Run `npm run build` first.");
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -117,7 +130,7 @@ body.show-dieline #dieline { transform: none; }
   <div class="dl-foot"><button id="dl-svg" class="primary">Download SVG</button><button id="dl-dxf">Download DXF</button></div>
 </aside>
 <script>window.__FOLD__ = ${safeJson(payload)};</script>
-<script>${viewerScript().replace(/<\/script/gi, "<\\/script")}</script>
+${viewerTags()}
 </body>
 </html>`;
 }

@@ -57,15 +57,26 @@ RESULT: NOT READY. 2 problems found. Fix them and check again.
 ```
 
 Then ask: *"Make me a hexagonal box for a candle 70 mm wide and 90 mm high, white board, to cut on my Cricut."*
-The plugin ships a self-contained MCP server (`bin/fold-engine-mcp.mjs`, no `npm install`
-needed) and the `designing-packaging` skill.
+The plugin needs Node.js 20 or later and nothing else: its MCP server (`server/fold-engine-mcp.js`)
+is a readable, dependency-free file, and it ships the `designing-packaging` skill.
+
+### What the plugin runs, writes and fetches
+
+- **Runs** one local process, `node ${CLAUDE_PLUGIN_ROOT}/server/fold-engine-mcp.js`, which talks
+  MCP over stdio. It makes no network requests and reads no credentials.
+- **Writes** the files you ask for (SVG, DXF, JSON, preview HTML) to `./fold-engine-output`,
+  or to `out_dir` / `$FOLD_ENGINE_OUT`. `check_pattern` and `export_pattern` read the pattern
+  file you point them to.
+- **Fetches** nothing itself. The preview pages it writes load three.js
+  (`three@0.188.0`, from cdn.jsdelivr.net) when you open them in a browser. The npm package's
+  previews inline three.js instead and work offline.
 
 ## Use it from any MCP client
 
 ```json
 {
   "mcpServers": {
-    "fold-engine": { "command": "node", "args": ["/path/to/fold-engine/bin/fold-engine-mcp.mjs"] }
+    "fold-engine": { "command": "node", "args": ["/path/to/fold-engine/server/fold-engine-mcp.js"] }
   }
 }
 ```
@@ -148,12 +159,12 @@ templates and board thicknesses, plus targeted broken patterns that each checker
 
 ```bash
 npm install
-npm run build   # tsc + 3D viewer bundle + self-contained plugin binaries in bin/
+npm run build   # tsc, the inlined 3D viewer, and the plugin files in server/
 npm test
 ```
 
-`bin/` is committed on purpose: it lets the Claude Code plugin run with Node alone.
-CI fails if it is out of date.
+`server/` is committed on purpose: it is what the Claude Code plugin runs, built from `src/`
+and `viewer/` without minification. CI fails if it is out of date.
 
 ## License
 

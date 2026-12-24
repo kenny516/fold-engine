@@ -8,9 +8,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
+      - run: npm install
       - run: npm run build
       - run: npm test
-      - name: Plugin bundle is up to date
-        run: git diff --exit-code -- bin/
+      - name: Plugin server is up to date
+        run: git diff --exit-code -- server/

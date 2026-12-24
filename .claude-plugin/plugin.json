@@ -26,7 +26,7 @@
     "fold-engine": {
       "command": "node",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/bin/fold-engine-mcp.mjs"
+        "${CLAUDE_PLUGIN_ROOT}/server/fold-engine-mcp.js"
       ]
     }
   }

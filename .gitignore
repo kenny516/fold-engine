@@ -1,4 +1,5 @@
 node_modules/
 dist/
 fold-engine-output/
+package-lock.json
 *.tmp.*
