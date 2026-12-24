@@ -41,7 +41,7 @@ export function toSvg(p: Pattern, opts: SvgOptions = {}): string {
   out.push(`<?xml version="1.0" encoding="UTF-8"?>`);
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${f(W)}mm" height="${f(H)}mm" viewBox="0 0 ${f(W)} ${f(H)}">`);
   out.push(`<title>${esc(p.name)}</title>`);
-  out.push(`<desc>Made with fold-engine. Units: millimetres. Board ${p.material.thickness} mm. Cut on the solid lines, fold on the dashed lines.</desc>`);
+  out.push(`<desc>Made with fold-engine. Units: millimetres. ${p.kind === "card" ? "Card" : "Board"} ${p.material.thickness} mm. Cut on the solid lines, fold on the dashed lines.</desc>`);
   if (profile === "print") {
     out.push(`<defs><pattern id="glue" width="2.5" height="2.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.5" stroke="#9ca3af" stroke-width="0.35"/></pattern></defs>`);
     out.push(`<g id="glue-areas" inkscape:groupmode="layer" inkscape:label="Glue">`);
@@ -53,16 +53,44 @@ export function toSvg(p: Pattern, opts: SvgOptions = {}): string {
   for (const piece of pieces) for (const line of chain(cutSegments(p, piece))) out.push(`<path d="${path(line)}"/>`);
   out.push(`</g>`);
   const cr = creases(p);
-  out.push(`<g id="crease" inkscape:groupmode="layer" inkscape:label="Fold (score)" fill="none" stroke="${st.crease}" stroke-width="${st.width}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ""}>`);
-  for (const c of cr.filter((x) => x.angle >= 0)) out.push(`<path d="M${pt(c.a)}L${pt(c.b)}"/>`);
+  const card = p.kind === "card";
+  // boxes: positive angles fold away from the printed side (blue dashes), negative ones are reverse folds (red dash-dot).
+  // cards: valleys (toward the printed side) in blue dashes, mountains in red dash-dot.
+  const main = card ? cr.filter((x) => x.angle < 0) : cr.filter((x) => x.angle >= 0);
+  const rev = card ? cr.filter((x) => x.angle >= 0) : cr.filter((x) => x.angle < 0);
+  out.push(`<g id="crease" inkscape:groupmode="layer" inkscape:label="${card ? "Valley fold (score)" : "Fold (score)"}" fill="none" stroke="${st.crease}" stroke-width="${st.width}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ""}>`);
+  for (const c of main) out.push(`<path d="M${pt(c.a)}L${pt(c.b)}"/>`);
   out.push(`</g>`);
-  const rev = cr.filter((x) => x.angle < 0);
   if (rev.length) {
-    out.push(`<g id="crease-reverse" inkscape:groupmode="layer" inkscape:label="Reverse fold" fill="none" stroke="${st.reverse}" stroke-width="${st.width}"${st.rdash ? ` stroke-dasharray="${st.rdash}"` : ""}>`);
+    out.push(`<g id="crease-reverse" inkscape:groupmode="layer" inkscape:label="${card ? "Mountain fold (score)" : "Reverse fold"}" fill="none" stroke="${st.reverse}" stroke-width="${st.width}"${st.rdash ? ` stroke-dasharray="${st.rdash}"` : ""}>`);
     for (const c of rev) out.push(`<path d="M${pt(c.a)}L${pt(c.b)}"/>`);
     out.push(`</g>`);
   }
-  if (profile === "print") {
+  if (card && profile === "print") {
+    out.push(`<g id="glue-marks" inkscape:groupmode="layer" inkscape:label="Glue tab positions" fill="none" stroke="#9ca3af" stroke-width="0.25" stroke-dasharray="1 1">`);
+    for (const m of p.marks ?? []) out.push(`<path d="${path([...m.outline, m.outline[0]])}"/>`);
+    out.push(`</g>`);
+    out.push(`<g id="labels" inkscape:groupmode="layer" inkscape:label="Labels" font-family="Helvetica, Arial, sans-serif" fill="#6b7280" text-anchor="middle">`);
+    for (const piece of p.pieces.filter((x) => x.id !== "card")) {
+      const pts2 = p.panels.filter((x) => x.piece === piece.id).flatMap((x) => x.outline);
+      if (!pts2.length) continue;
+      const b = bbox2(pts2);
+      out.push(`<text x="${f(X(b.minX + b.w / 2))}" y="${f(Y(b.minY) + 4.5)}" font-size="2.8">${esc(piece.label)} · glue the tabs on the marks</text>`);
+    }
+    for (const panel of p.panels.filter((x) => x.role === "glue")) {
+      const c = centroid(panel.outline);
+      out.push(`<text x="${f(X(c[0]))}" y="${f(Y(c[1]) + 0.8)}" font-size="2.2">glue</text>`);
+    }
+    const ly = H - legend + 6;
+    out.push(`<text x="${f(m)}" y="${f(ly)}" font-size="3.2" text-anchor="start" fill="#111111">${esc(p.name)}</text>`);
+    out.push(`<g font-size="2.6" text-anchor="start">`);
+    out.push(`<line x1="${f(m)}" y1="${f(ly + 5)}" x2="${f(m + 8)}" y2="${f(ly + 5)}" stroke="${st.cut}" stroke-width="0.3"/><text x="${f(m + 10)}" y="${f(ly + 5.9)}">cut</text>`);
+    out.push(`<line x1="${f(m + 20)}" y1="${f(ly + 5)}" x2="${f(m + 28)}" y2="${f(ly + 5)}" stroke="${st.crease}" stroke-width="0.3" stroke-dasharray="${st.dash}"/><text x="${f(m + 30)}" y="${f(ly + 5.9)}">valley fold</text>`);
+    out.push(`<line x1="${f(m + 52)}" y1="${f(ly + 5)}" x2="${f(m + 60)}" y2="${f(ly + 5)}" stroke="${st.reverse}" stroke-width="0.3" stroke-dasharray="${st.rdash}"/><text x="${f(m + 62)}" y="${f(ly + 5.9)}">mountain fold (seen from the printed side)</text>`);
+    out.push(`<text x="${f(m + 126)}" y="${f(ly + 5.9)}">${bb.w.toFixed(0)} × ${bb.h.toFixed(0)} mm · ${p.material.thickness} mm card</text>`);
+    out.push(`</g></g>`);
+  }
+  if (profile === "print" && !card) {
     out.push(`<g id="labels" inkscape:groupmode="layer" inkscape:label="Labels" font-family="Helvetica, Arial, sans-serif" fill="#6b7280" text-anchor="middle">`);
     for (const panel of p.panels) {
       const a = area(panel.outline);

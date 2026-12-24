@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "fold-engine",
   "displayName": "Fold Engine",
-  "version": "0.1.0",
-  "description": "A packaging engine for Claude: parametric box dielines checked by folding them in 3D, SVG / Cricut / laser / DXF cut files and an animated 3D fold preview.",
+  "version": "0.2.0",
+  "description": "A paper engineering engine for Claude: box dielines and pop-up cards checked by folding them in 3D, SVG / Cricut / laser / DXF cut files and an animated 3D preview.",
   "author": {
     "name": "kenny516",
     "url": "https://github.com/kenny516"
@@ -21,7 +21,10 @@
     "laser-cutting",
     "svg",
     "dxf",
-    "mcp"
+    "mcp",
+    "pop-up-card",
+    "kirigami",
+    "paper-engineering"
   ],
   "mcpServers": {
     "fold-engine": {

@@ -1,9 +1,9 @@
 # fold-engine
 
-**Give your AI a packaging engineer.** fold-engine turns "a box for a 60 × 40 × 100 mm candle"
-into a dieline that is guaranteed to fold: it builds the pattern from a parametric template,
-folds it in 3D, checks every edge, flap and lid, and writes cut files for a printer, a Cricut,
-a laser or a die cutter, plus an animated 3D preview of the box folding itself.
+**Give your AI a paper engineer.** fold-engine turns "a box for a 60 × 40 × 100 mm candle"
+or "a pop-up card of an old town" into a dieline that is guaranteed to work: it builds the
+pattern, folds it in 3D, checks every edge, flap, cut and glue tab, and writes cut files for a
+printer, a Cricut, a laser or a die cutter, plus an animated 3D preview.
 
 ![A reverse tuck end box folding itself](docs/images/fold.gif)
 
@@ -49,6 +49,62 @@ RESULT: NOT READY. 2 problems found. Fix them and check again.
 | ![Octagonal prism box](docs/images/prism.jpg) | ![Counter display](docs/images/display.jpg) |
 | ![Printable dieline](docs/images/dieline.jpg) | ![The checker on a broken pattern](docs/images/checker.jpg) |
 
+## Pop-up cards
+
+![A kirigami old town opening](docs/images/popup-old-town.gif)
+
+New in 0.2. Describe a card as a list of elements and the engine builds the dieline, opens and
+closes it in 3D, and checks it at every angle:
+
+- **Blocks cut from the card** (kirigami, parallel folds), seen half open at 90°: buildings with
+  flat, gable, arch, stepped, spire, crenellated, saw-tooth or custom roofs, windows and doors.
+  One sheet, no glue.
+- **V-folds glued across the spine**, seen open flat at 180°: trees, a forest, mountains, hearts,
+  a house, a castle or any outline, layered from back to front, in colour.
+- **Checks**: paper left between cuts and at the edges, roofs that would cut into the back page,
+  that every fold and glue tab moves without tearing (45 angles from closed to flat), that nothing
+  collides while the card opens and closes (every 4°), that everything closes flat inside the card,
+  and that glue tabs land on paper.
+- **Exports**: printable SVG with valley and mountain folds and the glue tab positions, Cricut and
+  laser SVG, DXF, the card as JSON, and a preview page that opens and closes the card.
+
+```
+$ fold-engine card my-card.json
+
+RESULT: NOT READY. 1 problem found. Fix them and check again.
+  ✓ Moves as one piece of paper: every fold and glue tab holds from closed to flat (45 angles)
+  ✓ Nothing collides while it opens and closes: checked every 4° from 4° to 180°
+  ✗ Closes flat inside the card: 1 problem
+  [ERROR STICKS_OUT] Town hall sticks 3.8 mm out of the card when it is closed.
+      fix: Depth + height + roof must be at most 105 mm on this 105 mm page (now 109 mm): lower the block or its roof, or make it shallower.
+```
+
+| | |
+|---|---|
+| ![Kirigami old town](docs/images/popup-old-town.jpg) | ![Kirigami castle](docs/images/popup-castle.jpg) |
+| ![Layered forest of V-folds](docs/images/popup-forest.jpg) | ![Heart V-folds](docs/images/popup-love.jpg) |
+| ![The forest card opening](docs/images/popup-forest.gif) | ![Pop-up card dieline](docs/images/popup-dieline.jpg) |
+
+A card is plain JSON:
+
+```jsonc
+{
+  "name": "Old town",
+  "card": { "width": 150, "depth": 105 },          // closed size, mm
+  "elements": [
+    { "type": "step", "x": 10, "width": 20, "depth": 24, "height": 54, "roof": "spire", "windows": { "rows": 4, "cols": 2 } },
+    { "type": "step", "x": 34, "width": 26, "depth": 18, "height": 34, "roof": "gable", "door": true }
+  ]
+}
+```
+
+```jsonc
+{ "type": "vfold", "at": 76, "angle": 60, "width": 92, "height": 54, "shape": "forest", "color": "#3f6b4c" }
+```
+
+`fold-engine cards` (or the `list_popup_parts` tool) prints every field, the rules and four example
+cards: `old-town`, `castle`, `forest` and `love`.
+
 ## Use it from Claude Code (plugin)
 
 ```bash
@@ -57,8 +113,9 @@ RESULT: NOT READY. 2 problems found. Fix them and check again.
 ```
 
 Then ask: *"Make me a hexagonal box for a candle 70 mm wide and 90 mm high, white board, to cut on my Cricut."*
+Or: *"Make me a pop-up birthday card with a little city skyline, to cut on my Cricut."*
 The plugin (in [`plugin/`](plugin)) installs nothing on your computer: it ships the
-`designing-packaging` skill and connects Claude to the hosted Fold Engine server.
+`designing-packaging` and `designing-popup-cards` skills and connects Claude to the hosted Fold Engine server.
 
 ### What the plugin connects to
 
@@ -98,6 +155,8 @@ Tools:
 | `make_box` | Build a template with sizes, check it, return the report, the files and the preview |
 | `check_pattern` | Fold and check any pattern JSON, including ones the model wrote or edited |
 | `export_pattern` | SVG, Cricut, laser, DXF, JSON and the 3D preview for a pattern |
+| `list_popup_parts` | How to describe a pop-up card: elements, fields, shapes, rules and example cards |
+| `make_popup_card` | Build a pop-up card, check it while it opens and closes, return the report, the files and the preview |
 
 The local server writes files to `./fold-engine-output` unless you pass `out_dir` or set
 `FOLD_ENGINE_OUT`. The hosted server returns them as resources instead.
@@ -109,6 +168,9 @@ npm install && npm run build
 node dist/cli.js list
 node dist/cli.js make telescope --length 120 --width 120 --height 60 --finish black --sheet A3
 node dist/cli.js check my-pattern.json
+node dist/cli.js cards
+node dist/cli.js card old-town --sheet A4
+node dist/cli.js card my-card.json --formats svg,cricut,preview
 ```
 
 ## Library
@@ -122,6 +184,11 @@ if (report.ok) {
   writeFileSync("drawer.svg", toSvg(box, { profile: "cricut" }));
   writeFileSync("drawer.html", toPreviewHtml(box, report));
 }
+
+import { makeCard, CARD_PRESETS, toCardPreviewHtml } from "fold-engine";
+
+const { pattern: card, report: cardReport } = makeCard(CARD_PRESETS.castle.spec);
+writeFileSync("castle.html", toCardPreviewHtml(card, cardReport));
 ```
 
 ## Patterns
@@ -158,9 +225,18 @@ on slightly shrunk panels for collisions, plane tests for stacking, and the unio
 each face of the bounding box for closure. The test suite folds 840 random boxes across all
 templates and board thicknesses, plus targeted broken patterns that each checker must catch.
 
+Pop-up cards are closed loops of paper, so they are not folded one panel at a time: each
+mechanism has its exact motion as a function of the opening angle. A block is a parallelogram
+linkage (its front stays parallel to the back page, its top parallel to the floor). A V-fold is a
+spherical linkage: its centre fold is perpendicular to both glue lines, so it is the normalised
+cross product of their directions. The checker sweeps the opening angle and measures how far
+every fold, loop and glue tab drifts (it must stay under 0.05 mm), tests every pair of panels for
+collisions, and folds the card shut to see what sticks out. 120 random cards are generated in the
+tests; each one either passes or reports problems that come with a fix.
+
 ## Roadmap
 
-- v0.2: pop-up cards (v-folds and parallel folds with an opening animation).
+- Pop-up cards: steps on steps, floating layers, pull tabs and rotating wheels; pop-ups in the online workshop.
 - More families: auto-lock bottom, mailer box, gable box, pillow box.
 - Windows and hang tabs, print artwork mapped onto the 3D preview, PDF export.
 - Nesting several copies on a sheet.

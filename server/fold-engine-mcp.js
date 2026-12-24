@@ -52,20 +52,20 @@ var require_splaytree_umd = __commonJS({
       function t(e2, t2) {
         return e2 > t2 ? 1 : e2 < t2 ? -1 : 0;
       }
-      function n(t2, n2, r2) {
+      function n(t2, n2, r3) {
         let i2 = new e(null, null), a2 = i2, o2 = i2;
         for (; ; ) {
-          let e2 = r2(t2, n2.key);
+          let e2 = r3(t2, n2.key);
           if (e2 < 0) {
             if (n2.left === null) break;
-            if (r2(t2, n2.left.key) < 0) {
+            if (r3(t2, n2.left.key) < 0) {
               let e3 = n2.left;
               if (n2.left = e3.right, e3.right = n2, n2 = e3, n2.left === null) break;
             }
             o2.left = n2, o2 = n2, n2 = n2.left;
           } else if (e2 > 0) {
             if (n2.right === null) break;
-            if (r2(t2, n2.right.key) > 0) {
+            if (r3(t2, n2.right.key) > 0) {
               let e3 = n2.right;
               if (n2.right = e3.left, e3.left = n2, n2 = e3, n2.right === null) break;
             }
@@ -74,31 +74,31 @@ var require_splaytree_umd = __commonJS({
         }
         return a2.right = n2.left, o2.left = n2.right, n2.left = i2.right, n2.right = i2.left, n2;
       }
-      function r(t2, r2, i2, a2) {
-        let o2 = new e(t2, r2);
+      function r(t2, r3, i2, a2) {
+        let o2 = new e(t2, r3);
         if (i2 === null) return o2.left = o2.right = null, o2;
         i2 = n(t2, i2, a2);
         let s2 = a2(t2, i2.key);
         return s2 < 0 ? (o2.left = i2.left, o2.right = i2, i2.left = null) : s2 >= 0 && (o2.right = i2.right, o2.left = i2, i2.right = null), o2;
       }
-      function i(e2, t2, r2) {
+      function i(e2, t2, r3) {
         let i2 = null, a2 = null;
         if (t2) {
-          t2 = n(e2, t2, r2);
-          let o2 = r2(t2.key, e2);
+          t2 = n(e2, t2, r3);
+          let o2 = r3(t2.key, e2);
           o2 === 0 ? (i2 = t2.left, a2 = t2.right) : o2 < 0 ? (a2 = t2.right, t2.right = null, i2 = t2) : (i2 = t2.left, t2.left = null, a2 = t2);
         }
         return { left: i2, right: a2 };
       }
-      function a(e2, t2, r2) {
-        return t2 === null ? e2 : e2 === null ? t2 : (t2 = n(e2.key, t2, r2), t2.left = e2, t2);
+      function a(e2, t2, r3) {
+        return t2 === null ? e2 : e2 === null ? t2 : (t2 = n(e2.key, t2, r3), t2.left = e2, t2);
       }
-      function o(e2, t2, n2, r2, i2) {
+      function o(e2, t2, n2, r3, i2) {
         if (e2) {
-          r2(`${t2}${n2 ? `\u2514\u2500\u2500 ` : `\u251C\u2500\u2500 `}${i2(e2)}
+          r3(`${t2}${n2 ? `\u2514\u2500\u2500 ` : `\u251C\u2500\u2500 `}${i2(e2)}
 `);
           let a2 = t2 + (n2 ? `    ` : `\u2502   `);
-          e2.left && o(e2.left, a2, false, r2, i2), e2.right && o(e2.right, a2, true, r2, i2);
+          e2.left && o(e2.left, a2, false, r3, i2), e2.right && o(e2.right, a2, true, r3, i2);
         }
       }
       var s = class {
@@ -108,8 +108,8 @@ var require_splaytree_umd = __commonJS({
         insert(e2, t2) {
           return this._size++, this._root = r(e2, t2, this._root, this._comparator);
         }
-        add(t2, r2) {
-          let i2 = new e(t2, r2);
+        add(t2, r3) {
+          let i2 = new e(t2, r3);
           this._root === null && (i2.left = i2.right = null, this._size++, this._root = i2);
           let a2 = this._comparator, o2 = n(t2, this._root, a2), s2 = a2(t2, o2.key);
           return s2 === 0 ? this._root = o2 : (s2 < 0 ? (i2.left = o2.left, i2.right = o2, o2.left = null) : s2 > 0 && (i2.right = o2.right, i2.left = o2, o2.right = null), this._size++, this._root = i2), this._root;
@@ -117,9 +117,9 @@ var require_splaytree_umd = __commonJS({
         remove(e2) {
           this._root = this._remove(e2, this._root, this._comparator);
         }
-        _remove(e2, t2, r2) {
+        _remove(e2, t2, r3) {
           let i2;
-          return t2 === null ? null : (t2 = n(e2, t2, r2), r2(e2, t2.key) === 0 ? (t2.left === null ? i2 = t2.right : (i2 = n(e2, t2.left, r2), i2.right = t2.right), this._size--, i2) : t2);
+          return t2 === null ? null : (t2 = n(e2, t2, r3), r3(e2, t2.key) === 0 ? (t2.left === null ? i2 = t2.right : (i2 = n(e2, t2.left, r3), i2.right = t2.right), this._size--, i2) : t2);
         }
         pop() {
           let e2 = this._root;
@@ -132,9 +132,9 @@ var require_splaytree_umd = __commonJS({
         findStatic(e2) {
           let t2 = this._root, n2 = this._comparator;
           for (; t2; ) {
-            let r2 = n2(e2, t2.key);
-            if (r2 === 0) return t2;
-            t2 = r2 < 0 ? t2.left : t2.right;
+            let r3 = n2(e2, t2.key);
+            if (r3 === 0) return t2;
+            t2 = r3 < 0 ? t2.left : t2.right;
           }
           return null;
         }
@@ -144,23 +144,23 @@ var require_splaytree_umd = __commonJS({
         contains(e2) {
           let t2 = this._root, n2 = this._comparator;
           for (; t2; ) {
-            let r2 = n2(e2, t2.key);
-            if (r2 === 0) return true;
-            t2 = r2 < 0 ? t2.left : t2.right;
+            let r3 = n2(e2, t2.key);
+            if (r3 === 0) return true;
+            t2 = r3 < 0 ? t2.left : t2.right;
           }
           return false;
         }
         forEach(e2, t2) {
-          let n2 = this._root, r2 = [], i2 = false;
-          for (; !i2; ) n2 === null ? r2.length === 0 ? i2 = true : (n2 = r2.pop(), e2.call(t2, n2), n2 = n2.right) : (r2.push(n2), n2 = n2.left);
+          let n2 = this._root, r3 = [], i2 = false;
+          for (; !i2; ) n2 === null ? r3.length === 0 ? i2 = true : (n2 = r3.pop(), e2.call(t2, n2), n2 = n2.right) : (r3.push(n2), n2 = n2.left);
           return this;
         }
-        range(e2, t2, n2, r2) {
+        range(e2, t2, n2, r3) {
           let i2 = [], a2 = this._comparator, o2 = this._root, s2;
           for (; i2.length !== 0 || o2; ) if (o2) i2.push(o2), o2 = o2.left;
           else {
             if (o2 = i2.pop(), s2 = a2(o2.key, t2), s2 > 0) break;
-            if (a2(o2.key, e2) >= 0 && n2.call(r2, o2)) return this;
+            if (a2(o2.key, e2) >= 0 && n2.call(r3, o2)) return this;
             o2 = o2.right;
           }
           return this;
@@ -192,11 +192,11 @@ var require_splaytree_umd = __commonJS({
           return e2;
         }
         at(e2) {
-          let t2 = this._root, n2 = false, r2 = 0, i2 = [];
+          let t2 = this._root, n2 = false, r3 = 0, i2 = [];
           for (; !n2; ) if (t2) i2.push(t2), t2 = t2.left;
           else if (i2.length > 0) {
-            if (t2 = i2.pop(), r2 === e2) return t2;
-            r2++, t2 = t2.right;
+            if (t2 = i2.pop(), r3 === e2) return t2;
+            r3++, t2 = t2.right;
           } else n2 = true;
           return null;
         }
@@ -206,9 +206,9 @@ var require_splaytree_umd = __commonJS({
             for (n2 = e2.right; n2.left; ) n2 = n2.left;
             return n2;
           }
-          let r2 = this._comparator;
+          let r3 = this._comparator;
           for (; t2; ) {
-            let i2 = r2(e2.key, t2.key);
+            let i2 = r3(e2.key, t2.key);
             if (i2 === 0) break;
             i2 < 0 ? (n2 = t2, t2 = t2.left) : t2 = t2.right;
           }
@@ -220,9 +220,9 @@ var require_splaytree_umd = __commonJS({
             for (n2 = e2.left; n2.right; ) n2 = n2.right;
             return n2;
           }
-          let r2 = this._comparator;
+          let r3 = this._comparator;
           for (; t2; ) {
-            let i2 = r2(e2.key, t2.key);
+            let i2 = r3(e2.key, t2.key);
             if (i2 === 0) break;
             i2 < 0 ? t2 = t2.left : (n2 = t2, t2 = t2.right);
           }
@@ -235,11 +235,11 @@ var require_splaytree_umd = __commonJS({
           return u(this._root);
         }
         load(e2, t2 = [], n2 = false) {
-          let r2 = e2.length, i2 = this._comparator;
-          if (n2 && p(e2, t2, 0, r2 - 1, i2), this._root === null) this._root = c(e2, t2, 0, r2), this._size = r2;
+          let r3 = e2.length, i2 = this._comparator;
+          if (n2 && p(e2, t2, 0, r3 - 1, i2), this._root === null) this._root = c(e2, t2, 0, r3), this._size = r3;
           else {
             let n3 = f2(this.toList(), l(e2, t2), i2);
-            r2 = this._size + r2, this._root = d({ head: n3 }, 0, r2), this._size = r2;
+            r3 = this._size + r3, this._root = d({ head: n3 }, 0, r3), this._size = r3;
           }
           return this;
         }
@@ -270,40 +270,40 @@ var require_splaytree_umd = __commonJS({
           for (; !n2; ) e2 === null ? t2.length === 0 ? n2 = true : (e2 = t2.pop(), yield e2, e2 = e2.right) : (t2.push(e2), e2 = e2.left);
         }
       };
-      function c(t2, n2, r2, i2) {
-        let a2 = i2 - r2;
+      function c(t2, n2, r3, i2) {
+        let a2 = i2 - r3;
         if (a2 > 0) {
-          let o2 = r2 + Math.floor(a2 / 2), s2 = t2[o2], l2 = n2[o2], u2 = new e(s2, l2);
-          return u2.left = c(t2, n2, r2, o2), u2.right = c(t2, n2, o2 + 1, i2), u2;
+          let o2 = r3 + Math.floor(a2 / 2), s2 = t2[o2], l2 = n2[o2], u2 = new e(s2, l2);
+          return u2.left = c(t2, n2, r3, o2), u2.right = c(t2, n2, o2 + 1, i2), u2;
         }
         return null;
       }
       function l(t2, n2) {
-        let r2 = new e(null, null), i2 = r2;
-        for (let r3 = 0; r3 < t2.length; r3++) i2 = i2.next = new e(t2[r3], n2[r3]);
-        return i2.next = null, r2.next;
+        let r3 = new e(null, null), i2 = r3;
+        for (let r4 = 0; r4 < t2.length; r4++) i2 = i2.next = new e(t2[r4], n2[r4]);
+        return i2.next = null, r3.next;
       }
       function u(t2) {
-        let n2 = t2, r2 = [], i2 = false, a2 = new e(null, null), o2 = a2;
-        for (; !i2; ) n2 ? (r2.push(n2), n2 = n2.left) : r2.length > 0 ? (n2 = o2 = o2.next = r2.pop(), n2 = n2.right) : i2 = true;
+        let n2 = t2, r3 = [], i2 = false, a2 = new e(null, null), o2 = a2;
+        for (; !i2; ) n2 ? (r3.push(n2), n2 = n2.left) : r3.length > 0 ? (n2 = o2 = o2.next = r3.pop(), n2 = n2.right) : i2 = true;
         return o2.next = null, a2.next;
       }
       function d(e2, t2, n2) {
-        let r2 = n2 - t2;
-        if (r2 > 0) {
-          let i2 = t2 + Math.floor(r2 / 2), a2 = d(e2, t2, i2), o2 = e2.head;
+        let r3 = n2 - t2;
+        if (r3 > 0) {
+          let i2 = t2 + Math.floor(r3 / 2), a2 = d(e2, t2, i2), o2 = e2.head;
           return o2.left = a2, e2.head = e2.head.next, o2.right = d(e2, i2 + 1, n2), o2;
         }
         return null;
       }
-      function f2(t2, n2, r2) {
+      function f2(t2, n2, r3) {
         let i2 = new e(null, null), a2 = i2, o2 = t2, s2 = n2;
-        for (; o2 !== null && s2 !== null; ) r2(o2.key, s2.key) < 0 ? (a2.next = o2, o2 = o2.next) : (a2.next = s2, s2 = s2.next), a2 = a2.next;
+        for (; o2 !== null && s2 !== null; ) r3(o2.key, s2.key) < 0 ? (a2.next = o2, o2 = o2.next) : (a2.next = s2, s2 = s2.next), a2 = a2.next;
         return o2 === null ? s2 !== null && (a2.next = s2) : a2.next = o2, i2.next;
       }
-      function p(e2, t2, n2, r2, i2) {
-        if (n2 >= r2) return;
-        let a2 = e2[n2 + r2 >> 1], o2 = n2 - 1, s2 = r2 + 1;
+      function p(e2, t2, n2, r3, i2) {
+        if (n2 >= r3) return;
+        let a2 = e2[n2 + r3 >> 1], o2 = n2 - 1, s2 = r3 + 1;
         for (; ; ) {
           do
             o2++;
@@ -315,7 +315,7 @@ var require_splaytree_umd = __commonJS({
           let n3 = e2[o2];
           e2[o2] = e2[s2], e2[s2] = n3, n3 = t2[o2], t2[o2] = t2[s2], t2[s2] = n3;
         }
-        p(e2, t2, n2, s2, i2), p(e2, t2, s2 + 1, r2, i2);
+        p(e2, t2, n2, s2, i2), p(e2, t2, s2 + 1, r3, i2);
       }
       return s;
     });
@@ -1707,7 +1707,7 @@ var require_polygon_clipping_cjs = __commonJS({
       }
     };
     var operation = new Operation();
-    var union = function(geom) {
+    var union2 = function(geom) {
       for (var _len = arguments.length, moreGeoms = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
         moreGeoms[_key - 1] = arguments[_key];
       }
@@ -1732,7 +1732,7 @@ var require_polygon_clipping_cjs = __commonJS({
       return operation.run("difference", subjectGeom, clippingGeoms);
     };
     var index = {
-      union,
+      union: union2,
       intersection,
       xor,
       difference
@@ -1742,7 +1742,7 @@ var require_polygon_clipping_cjs = __commonJS({
 });
 
 // src/mcp.ts
-import { resolve as resolve3 } from "node:path";
+import { resolve as resolve4 } from "node:path";
 import { createInterface } from "node:readline";
 
 // src/mcp/protocol.ts
@@ -1786,7 +1786,7 @@ function handle(msg, tools2) {
 }
 
 // src/mcp/tools.ts
-import { resolve as resolve2 } from "node:path";
+import { resolve as resolve3 } from "node:path";
 
 // src/geometry/vec.ts
 var EPS = 1e-6;
@@ -2600,8 +2600,8 @@ function fillet(poly, corners, r, segments = 6) {
       out.push(V);
       continue;
     }
-    const P = poly[(i - 1 + n) % n], N = poly[(i + 1) % n];
-    const d1 = norm2(sub2(P, V)), d2 = norm2(sub2(N, V));
+    const P2 = poly[(i - 1 + n) % n], N = poly[(i + 1) % n];
+    const d1 = norm2(sub2(P2, V)), d2 = norm2(sub2(N, V));
     const cosA = Math.max(-1, Math.min(1, dot2(d1, d2)));
     const ang = Math.acos(cosA);
     if (ang < 1e-3 || Math.abs(ang - Math.PI) < 1e-3) {
@@ -2610,7 +2610,7 @@ function fillet(poly, corners, r, segments = 6) {
     }
     const half = ang / 2;
     let td = r / Math.tan(half);
-    const maxTd = 0.49 * Math.min(dist2(P, V), dist2(N, V));
+    const maxTd = 0.49 * Math.min(dist2(P2, V), dist2(N, V));
     let rr = r;
     if (td > maxTd) {
       td = maxTd;
@@ -3239,10 +3239,10 @@ var prism = {
         step: top ? sLidTop : sLidBot
       });
       const j = Math.floor(n / 2);
-      const P = poly.outline[j], Q = poly.outline[(j + 1) % n];
-      const mid = scale2(add2(P, Q), 0.5);
+      const P2 = poly.outline[j], Q = poly.outline[(j + 1) % n];
+      const mid = scale2(add2(P2, Q), 0.5);
       const out = norm2(sub2(mid, poly.center));
-      const f2 = flap(P, Q, out, tk, { insetA: clear, insetB: clear, taperA: Math.min(2, s * 0.05), taperB: Math.min(2, s * 0.05), radius: Math.min(tk * 0.4, 5) });
+      const f2 = flap(P2, Q, out, tk, { insetA: clear, insetB: clear, taperA: Math.min(2, s * 0.05), taperB: Math.min(2, s * 0.05), radius: Math.min(tk * 0.4, 5) });
       B.add({
         id: `${id}-tuck`,
         label: top ? "Top tuck flap" : "Bottom tuck flap",
@@ -3428,17 +3428,25 @@ function subtract(seg, covers) {
   return intervals.filter(([s, e]) => (e - s) * Math.hypot(d[0], d[1]) > 0.01).map(([s, e]) => ({ a: add2(seg.a, scale2(d, s)), b: add2(seg.a, scale2(d, e)) }));
 }
 function creases(p) {
-  return p.panels.filter((x) => x.hinge && x.parent).map((x) => ({ a: x.hinge.a, b: x.hinge.b, panel: x.id, angle: x.angle ?? 0 }));
+  const out = [];
+  for (const x of p.panels) {
+    if (!x.hinge || !x.parent) continue;
+    for (const s of x.hinge.segments ?? [x.hinge]) out.push({ a: s.a, b: s.b, panel: x.id, angle: x.angle ?? 0 });
+  }
+  for (const l of p.links ?? []) out.push({ a: l.a, b: l.b, panel: l.panel, angle: l.angle });
+  return out;
 }
 function cutSegments(p, piece) {
   const panels = p.panels.filter((x) => !piece || x.piece === piece);
-  const hinges = panels.filter((x) => x.hinge && x.parent).map((x) => x.hinge);
+  const ids = new Set(panels.map((x) => x.id));
+  const hinges = creases(p).filter((c) => ids.has(c.panel));
   const out = [];
   for (const panel of panels) {
-    const o = panel.outline;
-    for (let i = 0; i < o.length; i++) {
-      const seg = { a: o[i], b: o[(i + 1) % o.length] };
-      for (const s of subtract(seg, hinges)) out.push(...subtract(s, out));
+    for (const o of [panel.outline, ...panel.holes ?? []]) {
+      for (let i = 0; i < o.length; i++) {
+        const seg = { a: o[i], b: o[(i + 1) % o.length] };
+        for (const s of subtract(seg, hinges)) out.push(...subtract(s, out));
+      }
     }
   }
   return out;
@@ -3709,8 +3717,8 @@ function validate(p, opts = {}) {
       for (const w of walls.filter((x) => x.piece === lid.piece)) {
         const wp = F.get(w.id).pts;
         for (let k = 0; k < wp.length; k++) {
-          const P = wp[k], Q = wp[(k + 1) % wp.length];
-          best = Math.min(best, Math.max(distPointSegment3(A, P, Q), distPointSegment3(B, P, Q)));
+          const P2 = wp[k], Q = wp[(k + 1) % wp.length];
+          best = Math.min(best, Math.max(distPointSegment3(A, P2, Q), distPointSegment3(B, P2, Q)));
         }
       }
       if (best > tol) add({ severity: "error", code: "LID_GAP", message: `An edge of ${lid.label} is ${best.toFixed(1)} mm away from the top of the walls once closed.`, panels: [lid.id], value: best, fix: "The lid must have the same size and shape as the opening of the walls." });
@@ -3890,7 +3898,7 @@ function toSvg(p, opts = {}) {
   out.push(`<?xml version="1.0" encoding="UTF-8"?>`);
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${f(W)}mm" height="${f(H)}mm" viewBox="0 0 ${f(W)} ${f(H)}">`);
   out.push(`<title>${esc(p.name)}</title>`);
-  out.push(`<desc>Made with fold-engine. Units: millimetres. Board ${p.material.thickness} mm. Cut on the solid lines, fold on the dashed lines.</desc>`);
+  out.push(`<desc>Made with fold-engine. Units: millimetres. ${p.kind === "card" ? "Card" : "Board"} ${p.material.thickness} mm. Cut on the solid lines, fold on the dashed lines.</desc>`);
   if (profile === "print") {
     out.push(`<defs><pattern id="glue" width="2.5" height="2.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.5" stroke="#9ca3af" stroke-width="0.35"/></pattern></defs>`);
     out.push(`<g id="glue-areas" inkscape:groupmode="layer" inkscape:label="Glue">`);
@@ -3902,16 +3910,42 @@ function toSvg(p, opts = {}) {
   for (const piece of pieces) for (const line of chain(cutSegments(p, piece))) out.push(`<path d="${path(line)}"/>`);
   out.push(`</g>`);
   const cr = creases(p);
-  out.push(`<g id="crease" inkscape:groupmode="layer" inkscape:label="Fold (score)" fill="none" stroke="${st.crease}" stroke-width="${st.width}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ""}>`);
-  for (const c of cr.filter((x) => x.angle >= 0)) out.push(`<path d="M${pt(c.a)}L${pt(c.b)}"/>`);
+  const card = p.kind === "card";
+  const main = card ? cr.filter((x) => x.angle < 0) : cr.filter((x) => x.angle >= 0);
+  const rev = card ? cr.filter((x) => x.angle >= 0) : cr.filter((x) => x.angle < 0);
+  out.push(`<g id="crease" inkscape:groupmode="layer" inkscape:label="${card ? "Valley fold (score)" : "Fold (score)"}" fill="none" stroke="${st.crease}" stroke-width="${st.width}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ""}>`);
+  for (const c of main) out.push(`<path d="M${pt(c.a)}L${pt(c.b)}"/>`);
   out.push(`</g>`);
-  const rev = cr.filter((x) => x.angle < 0);
   if (rev.length) {
-    out.push(`<g id="crease-reverse" inkscape:groupmode="layer" inkscape:label="Reverse fold" fill="none" stroke="${st.reverse}" stroke-width="${st.width}"${st.rdash ? ` stroke-dasharray="${st.rdash}"` : ""}>`);
+    out.push(`<g id="crease-reverse" inkscape:groupmode="layer" inkscape:label="${card ? "Mountain fold (score)" : "Reverse fold"}" fill="none" stroke="${st.reverse}" stroke-width="${st.width}"${st.rdash ? ` stroke-dasharray="${st.rdash}"` : ""}>`);
     for (const c of rev) out.push(`<path d="M${pt(c.a)}L${pt(c.b)}"/>`);
     out.push(`</g>`);
   }
-  if (profile === "print") {
+  if (card && profile === "print") {
+    out.push(`<g id="glue-marks" inkscape:groupmode="layer" inkscape:label="Glue tab positions" fill="none" stroke="#9ca3af" stroke-width="0.25" stroke-dasharray="1 1">`);
+    for (const m2 of p.marks ?? []) out.push(`<path d="${path([...m2.outline, m2.outline[0]])}"/>`);
+    out.push(`</g>`);
+    out.push(`<g id="labels" inkscape:groupmode="layer" inkscape:label="Labels" font-family="Helvetica, Arial, sans-serif" fill="#6b7280" text-anchor="middle">`);
+    for (const piece of p.pieces.filter((x) => x.id !== "card")) {
+      const pts2 = p.panels.filter((x) => x.piece === piece.id).flatMap((x) => x.outline);
+      if (!pts2.length) continue;
+      const b = bbox2(pts2);
+      out.push(`<text x="${f(X(b.minX + b.w / 2))}" y="${f(Y(b.minY) + 4.5)}" font-size="2.8">${esc(piece.label)} \xB7 glue the tabs on the marks</text>`);
+    }
+    for (const panel of p.panels.filter((x) => x.role === "glue")) {
+      const c = centroid(panel.outline);
+      out.push(`<text x="${f(X(c[0]))}" y="${f(Y(c[1]) + 0.8)}" font-size="2.2">glue</text>`);
+    }
+    const ly = H - legend + 6;
+    out.push(`<text x="${f(m)}" y="${f(ly)}" font-size="3.2" text-anchor="start" fill="#111111">${esc(p.name)}</text>`);
+    out.push(`<g font-size="2.6" text-anchor="start">`);
+    out.push(`<line x1="${f(m)}" y1="${f(ly + 5)}" x2="${f(m + 8)}" y2="${f(ly + 5)}" stroke="${st.cut}" stroke-width="0.3"/><text x="${f(m + 10)}" y="${f(ly + 5.9)}">cut</text>`);
+    out.push(`<line x1="${f(m + 20)}" y1="${f(ly + 5)}" x2="${f(m + 28)}" y2="${f(ly + 5)}" stroke="${st.crease}" stroke-width="0.3" stroke-dasharray="${st.dash}"/><text x="${f(m + 30)}" y="${f(ly + 5.9)}">valley fold</text>`);
+    out.push(`<line x1="${f(m + 52)}" y1="${f(ly + 5)}" x2="${f(m + 60)}" y2="${f(ly + 5)}" stroke="${st.reverse}" stroke-width="0.3" stroke-dasharray="${st.rdash}"/><text x="${f(m + 62)}" y="${f(ly + 5.9)}">mountain fold (seen from the printed side)</text>`);
+    out.push(`<text x="${f(m + 126)}" y="${f(ly + 5.9)}">${bb.w.toFixed(0)} \xD7 ${bb.h.toFixed(0)} mm \xB7 ${p.material.thickness} mm card</text>`);
+    out.push(`</g></g>`);
+  }
+  if (profile === "print" && !card) {
     out.push(`<g id="labels" inkscape:groupmode="layer" inkscape:label="Labels" font-family="Helvetica, Arial, sans-serif" fill="#6b7280" text-anchor="middle">`);
     for (const panel of p.panels) {
       const a = area2(panel.outline);
@@ -3984,12 +4018,12 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 var here = dirname(fileURLToPath(import.meta.url));
 var THREE_VERSION = "0.188.0";
-function viewerTags(viewerModule) {
+function viewerTags(viewerModule, name = "viewer") {
   if (viewerModule) return moduleTags(viewerModule);
-  for (const p of [join(here, "viewer.js"), join(here, "../viewer.js"), join(here, "../../dist/viewer.js")]) {
+  for (const p of [join(here, `${name}.js`), join(here, `../${name}.js`), join(here, `../../dist/${name}.js`)]) {
     if (existsSync(p)) return `<script>${readFileSync(p, "utf8").replace(/<\/script/gi, "<\\/script")}</script>`;
   }
-  for (const p of [join(here, "viewer.esm.js"), join(here, "../server/viewer.esm.js"), join(here, "../../server/viewer.esm.js")]) {
+  for (const p of [join(here, `${name}.esm.js`), join(here, `../server/${name}.esm.js`), join(here, `../../server/${name}.esm.js`)]) {
     if (existsSync(p)) return moduleTags(readFileSync(p, "utf8"));
   }
   throw new Error("The 3D viewer is missing. Run `npm run build` first.");
@@ -4205,7 +4239,1185 @@ function reportText(p, r, files = {}) {
   return L.join("\n");
 }
 
+// src/popup/index.ts
+import { mkdirSync as mkdirSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { join as join3, resolve as resolve2 } from "node:path";
+
+// src/popup/build.ts
+var import_polygon_clipping3 = __toESM(require_polygon_clipping_cjs(), 1);
+
+// src/popup/shapes.ts
+var import_polygon_clipping2 = __toESM(require_polygon_clipping_cjs(), 1);
+var ROOF_MARGIN = 4;
+var r2 = (x) => Math.round(x * 100) / 100;
+var P = (u, v) => [r2(u), r2(v)];
+function roofPoints(shape, w, r, custom) {
+  const m = Math.max(ROOF_MARGIN, w * 0.06);
+  const L = m, R = w - m, span = R - L, c = w / 2;
+  if (r <= 0.5 || span < 4) return [];
+  switch (shape) {
+    case "gable":
+      return [P(L, 0), P(c, r), P(R, 0)];
+    case "arch": {
+      const pts = [P(L, 0)];
+      const rx = span / 2;
+      for (let i = 1; i < 20; i++) {
+        const a = Math.PI - Math.PI * i / 20;
+        pts.push(P(c + rx * Math.cos(a), r * Math.sin(a)));
+      }
+      pts.push(P(R, 0));
+      return pts;
+    }
+    case "tiers": {
+      const h = r / 3;
+      const w1 = span, w2 = span * 0.68, w3 = span * 0.36;
+      return [
+        P(c - w1 / 2, 0),
+        P(c - w1 / 2, h),
+        P(c - w2 / 2, h),
+        P(c - w2 / 2, 2 * h),
+        P(c - w3 / 2, 2 * h),
+        P(c - w3 / 2, 3 * h),
+        P(c + w3 / 2, 3 * h),
+        P(c + w3 / 2, 2 * h),
+        P(c + w2 / 2, 2 * h),
+        P(c + w2 / 2, h),
+        P(c + w1 / 2, h),
+        P(c + w1 / 2, 0)
+      ];
+    }
+    case "spire": {
+      const tw = Math.max(5, span * 0.42), shoulder = r * 0.42;
+      return [P(c - tw / 2, 0), P(c - tw / 2, shoulder), P(c, r), P(c + tw / 2, shoulder), P(c + tw / 2, 0)];
+    }
+    case "crenels": {
+      const base = r * 0.45;
+      const n = Math.max(3, Math.round(span / 9) | 1);
+      const tooth = span / n;
+      const pts = [P(L, 0)];
+      for (let i = 0; i < n; i++) {
+        const u0 = L + i * tooth, u1 = u0 + tooth;
+        const up = i % 2 === 0;
+        pts.push(P(u0, up ? r : base), P(u1, up ? r : base));
+      }
+      pts.push(P(R, 0));
+      return pts;
+    }
+    case "sawtooth": {
+      const n = Math.max(2, Math.round(span / 14));
+      const tooth = span / n;
+      const pts = [P(L, 0)];
+      for (let i = 0; i < n; i++) {
+        const u0 = L + i * tooth;
+        pts.push(P(u0, r), P(u0 + tooth, r * 0.25));
+      }
+      pts.push(P(R, 0));
+      return pts;
+    }
+    case "custom":
+      return (custom ?? []).map((q) => P(q[0], q[1]));
+    default:
+      return [];
+  }
+}
+function autoRoof(shape, w, depth) {
+  if (shape === "flat" || shape === "custom") return 0;
+  const room = depth - 3;
+  const want = shape === "spire" ? w * 0.9 : shape === "crenels" ? Math.min(9, w * 0.25) : shape === "sawtooth" ? w * 0.22 : shape === "tiers" ? w * 0.45 : w * 0.38;
+  return r2(Math.max(0, Math.min(room, want)));
+}
+function rect2(u0, v0, u1, v1) {
+  return [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
+}
+function archedRect(u0, v0, u1, v1) {
+  const w = u1 - u0, rr = w / 2;
+  const top = v1 - rr;
+  if (top <= v0 + 0.5) return rect2(u0, v0, u1, v1);
+  const pts = [P(u0, v0), P(u1, v0), P(u1, top)];
+  for (let i = 1; i < 10; i++) {
+    const a = Math.PI * i / 10;
+    pts.push(P(u0 + rr + rr * Math.cos(a), top + rr * Math.sin(a)));
+  }
+  pts.push(P(u0, top));
+  return pts;
+}
+function circle(cu, cv, rr, n = 18) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = 2 * Math.PI * i / n;
+    pts.push(P(cu + rr * Math.cos(a), cv + rr * Math.sin(a)));
+  }
+  return pts;
+}
+function faceOpenings(w, h, opts) {
+  const out = [];
+  const side = Math.max(3, w * 0.14), topM = Math.max(3, h * 0.08);
+  let bottom = Math.max(3, h * 0.08);
+  let doorTop = 0;
+  if (opts.door) {
+    const dw = Math.min(Math.max(6, w * 0.24), w - 2 * side);
+    const dh = Math.min(h * 0.32, 22);
+    if (dw >= 4 && dh >= 6) {
+      const u0 = (w - dw) / 2;
+      out.push(archedRect(u0, 2, u0 + dw, 2 + dh));
+      doorTop = 2 + dh;
+      bottom = doorTop + Math.max(3, h * 0.06);
+    }
+  }
+  const win = opts.windows;
+  if (win && win.rows > 0 && win.cols > 0) {
+    const cellW = (w - 2 * side) / win.cols;
+    const cellH = (h - bottom - topM) / win.rows;
+    const ww = Math.min(cellW * 0.58, cellW - 2.5), wh = Math.min(cellH * 0.62, cellH - 2.5);
+    if (ww >= 2 && wh >= 2) {
+      for (let i = 0; i < win.rows; i++) {
+        for (let j = 0; j < win.cols; j++) {
+          const cu = side + cellW * (j + 0.5), cv = bottom + cellH * (i + 0.5);
+          if (win.shape === "round") out.push(circle(cu, cv, Math.min(ww, wh) / 2));
+          else if (win.shape === "arched") out.push(archedRect(cu - ww / 2, cv - wh / 2, cu + ww / 2, cv + wh / 2));
+          else out.push(rect2(cu - ww / 2, cv - wh / 2, cu + ww / 2, cv + wh / 2));
+        }
+      }
+    }
+  }
+  return out;
+}
+function mirrored(base, right) {
+  const top = right[right.length - 1];
+  const left = right.slice(0, -1).reverse().map(([x, y]) => P(-x, y));
+  return [P(-base, 0), P(base, 0), ...right.slice(0, -1), P(0, top[1]), ...left];
+}
+function fir(cx, half, y0, top, trunk, ground, tiers = 4) {
+  const right = [P(cx + trunk / 2, 0.5), P(cx + trunk / 2, y0)];
+  const span = top - y0;
+  for (let i = 0; i < tiers; i++) {
+    const yb = y0 + span * 0.86 * i / tiers;
+    const w = half * (1 - 0.62 * i / tiers);
+    right.push(P(cx + w, yb));
+    if (i < tiers - 1) {
+      const nextW = half * (1 - 0.62 * (i + 1) / tiers);
+      right.push(P(cx + nextW * 0.42, y0 + span * 0.86 * (i + 1) / tiers));
+    }
+  }
+  right.push(P(cx, top));
+  const left = right.slice(0, -1).reverse().map(([x, y]) => P(2 * cx - x, y));
+  return [...right, ...left];
+}
+function mound(W, g) {
+  const pts = [P(-W, 0), P(W, 0)];
+  for (let i = 0; i <= 16; i++) {
+    const x = W - 2 * W * i / 16;
+    pts.push(P(x, g * (0.35 + 0.65 * Math.sin(Math.PI * i / 16))));
+  }
+  return pts;
+}
+function union(polys) {
+  const [first, ...rest] = polys.map((p) => [p]);
+  const res = import_polygon_clipping2.default.union(first, ...rest);
+  let best = [], bestA = -1;
+  for (const poly of res) {
+    const ring = poly[0].slice(0, -1);
+    const a = Math.abs(signed(ring));
+    if (a > bestA) {
+      bestA = a;
+      best = ring;
+    }
+  }
+  return ccw(best.map(([x, y]) => P(x, y)));
+}
+function vShape(shape, w, h, custom) {
+  const W = w / 2;
+  switch (shape) {
+    case "tree": {
+      const g = Math.min(8, h * 0.1);
+      return union([mound(W, g), fir(0, W * 0.96, g + h * 0.07, h, Math.max(5, w * 0.12), g)]);
+    }
+    case "forest": {
+      const g = Math.min(10, h * 0.13);
+      return union([
+        mound(W, g),
+        fir(W * 0.58, W * 0.4, g + h * 0.04, h * 0.66, Math.max(4, w * 0.07), g, 3),
+        fir(-W * 0.6, W * 0.38, g + h * 0.04, h * 0.76, Math.max(4, w * 0.07), g, 3),
+        fir(0, W * 0.5, g + h * 0.05, h, Math.max(5, w * 0.08), g, 4)
+      ]);
+    }
+    case "mountains":
+      return [
+        P(-W, 0),
+        P(W, 0),
+        P(W, h * 0.3),
+        P(W * 0.78, h * 0.5),
+        P(W * 0.6, h * 0.42),
+        P(W * 0.36, h * 0.7),
+        P(W * 0.24, h * 0.64),
+        P(0, h),
+        P(-W * 0.16, h * 0.84),
+        P(-W * 0.26, h * 0.88),
+        P(-W * 0.46, h * 0.56),
+        P(-W * 0.62, h * 0.64),
+        P(-W * 0.82, h * 0.4),
+        P(-W, h * 0.28)
+      ];
+    case "heart": {
+      const n = 72;
+      const raw = [];
+      for (let i = 0; i < n; i++) {
+        const t = 2 * Math.PI * i / n;
+        raw.push([16 * Math.pow(Math.sin(t), 3), 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)]);
+      }
+      const cut = -6.5, top = 11.8;
+      const clip = [];
+      for (let i = 0; i < n; i++) {
+        const a = raw[i], b = raw[(i + 1) % n];
+        const ina = a[1] >= cut, inb = b[1] >= cut;
+        if (ina) clip.push(a);
+        if (ina !== inb) {
+          const t = (cut - a[1]) / (b[1] - a[1]);
+          clip.push([a[0] + t * (b[0] - a[0]), cut]);
+        }
+      }
+      return ccw(clip.map(([x, y]) => P(x * W / 16, (y - cut) * h / (top - cut))));
+    }
+    case "house": {
+      const B = W * 0.8, wall = h * 0.56;
+      const roofY = (x) => wall + (h - wall) * (1 - Math.abs(x) / W);
+      const c0 = W * 0.42, c1 = W * 0.64, ct = roofY(c0) + (h - wall) * 0.14;
+      return [P(-B, 0), P(B, 0), P(B, wall), P(W, wall), P(c1, roofY(c1)), P(c1, ct), P(c0, ct), P(c0, roofY(c0)), P(0, h), P(-W, wall), P(-B, wall)];
+    }
+    case "castle": {
+      const T = h * 0.74, tw = W * 0.32, wall = h * 0.46, kw = W * 0.3, c = Math.min(5, h * 0.06), K2 = h * 0.8;
+      return mirrored(W, [
+        P(W, T),
+        P(W - tw / 3, T),
+        P(W - tw / 3, T - c),
+        P(W - 2 * tw / 3, T - c),
+        P(W - 2 * tw / 3, T),
+        P(W - tw, T),
+        P(W - tw, wall),
+        P(kw, wall),
+        P(kw, K2),
+        P(0, h)
+      ]);
+    }
+    case "custom":
+      return ccw((custom ?? []).map((q) => P(q[0], q[1])));
+    case "rect":
+    default:
+      return [P(-W, 0), P(W, 0), P(W, h), P(-W, h)];
+  }
+}
+function signed(poly) {
+  let a = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return a / 2;
+}
+function ccw(poly) {
+  return signed(poly) < 0 ? [...poly].reverse() : poly;
+}
+
+// src/popup/build.ts
+var CardError = class extends Error {
+  constructor(errors) {
+    super(errors.join(" "));
+    this.errors = errors;
+  }
+  errors;
+};
+var CARD_DEFAULTS = { width: 150, depth: 105, thickness: 0.3, color: "#f5f1e8" };
+var ROOFS = ["flat", "gable", "arch", "tiers", "spire", "crenels", "sawtooth", "custom"];
+var V_SHAPES = ["tree", "forest", "mountains", "heart", "house", "castle", "rect", "custom"];
+var V_COLORS = {
+  tree: "#5d8a5e",
+  forest: "#3f6b4c",
+  mountains: "#7189a8",
+  heart: "#cf4a52",
+  house: "#c98a5b",
+  castle: "#a3a7ad",
+  rect: "#e0be63",
+  custom: "#8b7bb5"
+};
+var SPINE_CLEARANCE = 1.5;
+var isNum = (v) => typeof v === "number" && Number.isFinite(v);
+var r22 = (x) => Math.round(x * 100) / 100;
+function resolveCard(input) {
+  const errors = [];
+  const x = input ?? {};
+  if (typeof x !== "object" || Array.isArray(x)) throw new CardError(["A card must be a JSON object with `card` and `elements`."]);
+  const card = { ...CARD_DEFAULTS, ...x.card ?? {} };
+  for (const k of ["width", "depth", "thickness"]) {
+    if (!isNum(card[k]) || card[k] <= 0) errors.push(`card.${k} must be a positive number of mm (got ${JSON.stringify(card[k])}).`);
+  }
+  if (isNum(card.width) && (card.width < 60 || card.width > 600)) errors.push(`card.width = ${card.width} mm: use 60 to 600 mm.`);
+  if (isNum(card.depth) && (card.depth < 40 || card.depth > 400)) errors.push(`card.depth = ${card.depth} mm: use 40 to 400 mm.`);
+  if (isNum(card.thickness) && card.thickness > 1.2) errors.push(`card.thickness = ${card.thickness} mm is too thick to fold a pop-up; use 0.2 to 0.5 mm cardstock.`);
+  if (!Array.isArray(x.elements) || !x.elements.length) errors.push("A card needs a non-empty `elements` array (steps and V-folds).");
+  if (Array.isArray(x.elements) && x.elements.length > 24) errors.push(`${x.elements.length} elements is too many for one card (24 at most).`);
+  const elements = [];
+  (Array.isArray(x.elements) ? x.elements : []).forEach((e, i) => {
+    const where = `elements[${i}]`;
+    if (!e || typeof e !== "object") {
+      errors.push(`${where} must be an object.`);
+      return;
+    }
+    if (e.type === "step") {
+      for (const k of ["x", "width", "depth", "height"]) if (!isNum(e[k])) errors.push(`${where} (step) needs a number \`${k}\` in mm.`);
+      for (const k of ["width", "depth", "height"]) if (isNum(e[k]) && e[k] <= 0) errors.push(`${where}.${k} must be positive.`);
+      const roof = e.roof ?? "flat";
+      if (!ROOFS.includes(roof)) errors.push(`${where}.roof must be one of ${ROOFS.join(", ")} (got "${roof}").`);
+      if (roof === "custom" && !validPoints(e.roofPoints)) errors.push(`${where}.roofPoints must be a list of [u, v] points for a custom roof.`);
+      if (e.windows !== void 0 && (!isNum(e.windows?.rows) || !isNum(e.windows?.cols) || e.windows.rows < 0 || e.windows.cols < 0 || e.windows.rows > 12 || e.windows.cols > 12))
+        errors.push(`${where}.windows must be {"rows": 0-12, "cols": 0-12}.`);
+      const s = {
+        type: "step",
+        x: e.x,
+        width: e.width,
+        depth: e.depth,
+        height: e.height,
+        roof,
+        roofHeight: isNum(e.roofHeight) && e.roofHeight > 0 ? e.roofHeight : roof === "custom" ? 0 : autoRoof(roof, e.width, e.depth),
+        ...e.roofPoints ? { roofPoints: e.roofPoints } : {},
+        ...e.windows ? { windows: { rows: Math.round(e.windows.rows), cols: Math.round(e.windows.cols), shape: e.windows.shape ?? "square" } } : {},
+        door: !!e.door,
+        label: e.label ? String(e.label) : `Block ${elements.filter((q) => q.type === "step").length + 1}`,
+        ...e.color ? { color: String(e.color) } : {}
+      };
+      elements.push(s);
+    } else if (e.type === "vfold") {
+      for (const k of ["at", "width", "height"]) if (!isNum(e[k])) errors.push(`${where} (vfold) needs a number \`${k}\` in mm.`);
+      for (const k of ["width", "height"]) if (isNum(e[k]) && e[k] <= 0) errors.push(`${where}.${k} must be positive.`);
+      const shape = e.shape ?? "rect";
+      if (!V_SHAPES.includes(shape)) errors.push(`${where}.shape must be one of ${V_SHAPES.join(", ")} (got "${shape}").`);
+      if (shape === "custom" && !validPoints(e.points)) errors.push(`${where}.points must be a list of [x, y] points for a custom shape.`);
+      if (e.angle !== void 0 && !isNum(e.angle)) errors.push(`${where}.angle must be a number of degrees.`);
+      const s = {
+        type: "vfold",
+        at: e.at,
+        angle: isNum(e.angle) ? e.angle : 45,
+        width: e.width,
+        height: e.height,
+        shape,
+        ...e.points ? { points: e.points } : {},
+        tab: isNum(e.tab) && e.tab > 0 ? e.tab : 9,
+        label: e.label ? String(e.label) : `${cap(shape)} ${elements.filter((q) => q.type === "vfold").length + 1}`,
+        color: e.color ? String(e.color) : V_COLORS[shape] ?? V_COLORS.custom
+      };
+      elements.push(s);
+    } else {
+      errors.push(`${where}.type must be "step" (cut from the card, stands at 90\xB0) or "vfold" (glued piece, stands at 180\xB0); got ${JSON.stringify(e.type)}.`);
+    }
+  });
+  if (errors.length) throw new CardError(errors);
+  return { name: x.name ? String(x.name) : "Pop-up card", card, elements };
+}
+var cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+var validPoints = (p) => Array.isArray(p) && p.length >= 3 && p.length <= 400 && p.every((q) => Array.isArray(q) && q.length === 2 && isNum(q[0]) && isNum(q[1]));
+function buildCard(input) {
+  const spec = resolveCard(input);
+  const W = spec.card.width, D = spec.card.depth, T = spec.card.thickness;
+  const cardColor = spec.card.color;
+  const steps = spec.elements.map((e, i) => ({ e, i })).filter((x) => x.e.type === "step");
+  const vfolds = spec.elements.map((e, i) => ({ e, i })).filter((x) => x.e.type === "vfold");
+  const display2 = steps.length ? 90 : 180;
+  const panels = [];
+  const links = [];
+  const marks = [];
+  const motions = {};
+  const colors = {};
+  const element = {};
+  const glued = [];
+  const P1 = display2 === 90 ? "Floor page" : "Right page", P2 = display2 === 90 ? "Back page" : "Left page";
+  const sorted = [...steps].sort((a, b) => a.e.x - b.e.x);
+  const p1 = [[0, -D], [W, -D], [W, 0]];
+  for (const { e } of [...sorted].reverse()) p1.push([e.x + e.width, 0], [e.x + e.width, -e.depth], [e.x, -e.depth], [e.x, 0]);
+  p1.push([0, 0]);
+  const p2 = [[0, 0]];
+  for (const { e } of sorted) p2.push([e.x, 0], [e.x, e.height], [e.x + e.width, e.height], [e.x + e.width, 0]);
+  p2.push([W, 0], [W, D], [0, D]);
+  const spine = [];
+  let cur = 0;
+  for (const { e } of sorted) {
+    if (e.x > cur + 0.01) spine.push({ a: [cur, 0], b: [e.x, 0] });
+    cur = Math.max(cur, e.x + e.width);
+  }
+  if (W > cur + 0.01) spine.push({ a: [cur, 0], b: [W, 0] });
+  panels.push({ id: "page-1", label: P1, role: "base", piece: "card", outline: dedupe(p1) });
+  panels.push({ id: "page-2", label: P2, role: "base", piece: "card", outline: dedupe(p2), parent: "page-1", hinge: { a: [0, 0], b: [W, 0], segments: spine }, angle: -180, step: 1 });
+  motions["page-1"] = { kind: "base" };
+  motions["page-2"] = { kind: "turn", axisY: 0, k: 1 };
+  colors["page-1"] = colors["page-2"] = cardColor;
+  element["page-1"] = element["page-2"] = -1;
+  for (const { e, i } of steps) {
+    const x0 = e.x, x1 = e.x + e.width, d = e.depth, h = e.height, P3 = h - d;
+    const roof = roofPoints(e.roof ?? "flat", e.width, e.roofHeight ?? 0, e.roofPoints);
+    const front = [[x0, -d], [x1, -d], [x1, P3]];
+    for (const [u, v] of [...roof].reverse()) front.push([x0 + u, P3 + v]);
+    front.push([x0, P3]);
+    const top = [[x0, P3]];
+    for (const [u, v] of roof) top.push([x0 + u, P3 + v]);
+    top.push([x1, P3], [x1, h], [x0, h]);
+    const holes = faceOpenings(e.width, h, { windows: e.windows, door: e.door }).map((o) => o.map(([u, v]) => [r22(x0 + u), r22(-d + v)]));
+    const fid = `step-${i}-front`, tid = `step-${i}-top`;
+    const topSegs = roof.length ? [{ a: [x0, P3], b: [x0 + roof[0][0], P3] }, { a: [x0 + roof[roof.length - 1][0], P3], b: [x1, P3] }].filter((s) => s.b[0] - s.a[0] > 0.01) : void 0;
+    panels.push({ id: fid, label: `${e.label} front`, role: "wall", piece: "card", outline: dedupe(front), parent: "page-1", hinge: { a: [x0, -d], b: [x1, -d] }, angle: -90, step: 1, ...holes.length ? { holes } : {} });
+    panels.push({ id: tid, label: `${e.label} top`, role: "wall", piece: "card", outline: dedupe(top), parent: fid, hinge: { a: [x0, P3], b: [x1, P3], ...topSegs ? { segments: topSegs } : {} }, angle: 90, step: 1 });
+    links.push({ label: `${e.label} back fold`, panel: tid, other: "page-2", a: [x0, h], b: [x1, h], angle: -90 });
+    motions[fid] = { kind: "turn", parent: void 0, axisY: -d, k: 1 };
+    motions[tid] = { kind: "turn", parent: fid, axisY: P3, k: -1 };
+    colors[fid] = colors[tid] = e.color ?? cardColor;
+    element[fid] = element[tid] = i;
+  }
+  let colX = W + 18, colTop = D, colW = 0;
+  for (const { e, i } of vfolds) {
+    const a = (e.angle ?? 45) * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), tWant = e.tab ?? 9, t = tWant;
+    const sil = vShape(e.shape ?? "rect", e.width, e.height, e.points);
+    const right = clipHalf(sil, 1), left = clipHalf(sil, -1);
+    const W2 = e.width / 2;
+    if (colTop - e.height - t < -D && colTop < D) {
+      colX += colW + 14;
+      colTop = D;
+      colW = 0;
+    }
+    const origin = [r22(colX + W2), r22(colTop - e.height)];
+    colTop = colTop - e.height - t - 17;
+    colW = Math.max(colW, e.width);
+    const at = (q) => [r22(q[0] + origin[0]), r22(q[1] + origin[1])];
+    const ridgeTop = ridgeHeight(right ?? [], left ?? []);
+    const baseR = baseLength(right ?? [], 1), baseL = baseLength(left ?? [], -1);
+    const id = (k) => `v-${i}-${k}`;
+    const piece = `v-${i}`;
+    const rid = id("right"), lid = id("left");
+    if (right) panels.push({ id: rid, label: `${e.label} right half`, role: "wall", piece, outline: dedupe(right.map(at)) });
+    if (left) panels.push({ id: lid, label: `${e.label} left half`, role: "wall", piece, outline: dedupe(left.map(at)), parent: rid, hinge: { a: at([0, 0]), b: at([0, Math.max(ridgeTop, 0.01)]) }, angle: 120, step: 1 });
+    motions[rid] = { kind: "vfold", part: "right", origin, at: e.at, angle: e.angle ?? 45 };
+    motions[lid] = { kind: "vfold", part: "left", origin, at: e.at, angle: e.angle ?? 45 };
+    for (const side of [1, -1]) {
+      const base = side === 1 ? baseR : baseL;
+      const t2 = Math.max(5, Math.min(tWant, (base - 6 - SPINE_CLEARANCE / s) / (0.7 + c / s)));
+      const x0 = SPINE_CLEARANCE / s, x0b = (t2 * c + SPINE_CLEARANCE) / s;
+      const xe = base, xeb = base - t2 * 0.7;
+      const tab = [[x0b, -t2], [xeb, -t2], [xe, 0], [x0, 0]].map(([x, y]) => [r22(side * x), r22(y)]);
+      const ok = xeb - x0b > 1 && xe - x0 > 2;
+      const tid = id(side === 1 ? "tab-right" : "tab-left");
+      const outline = side === 1 ? tab : [...tab].reverse();
+      if (ok) {
+        panels.push({
+          id: tid,
+          label: `${e.label} ${side === 1 ? "right" : "left"} tab`,
+          role: "glue",
+          piece,
+          outline: outline.map(at),
+          parent: side === 1 ? rid : lid,
+          hinge: { a: at([side * x0, 0]), b: at([side * xe, 0]) },
+          angle: 90,
+          step: 1
+        });
+        motions[tid] = { kind: "vfold", part: side === 1 ? "tab-right" : "tab-left", origin, at: e.at, angle: e.angle ?? 45 };
+        glued.push({ panel: tid, target: side === 1 ? "page-1" : "page-2" });
+        const g = side === 1 ? [c, -s] : [c, s], w = side === 1 ? [s, c] : [s, -c];
+        const land = tab.map(([x, y]) => [r22(e.at + Math.abs(x) * g[0] + -y * w[0]), r22(Math.abs(x) * g[1] + -y * w[1])]);
+        marks.push({ outline: land, label: side === 1 ? `${e.label}` : void 0 });
+        colors[tid] = e.color;
+        element[tid] = i;
+      }
+    }
+    colors[rid] = colors[lid] = e.color;
+    element[rid] = element[lid] = i;
+  }
+  const data = { spec, width: W, depth: D, display: display2, motions, glued, colors, element };
+  const name = spec.name ?? "Pop-up card";
+  return {
+    format: PATTERN_FORMAT,
+    kind: "card",
+    name,
+    template: "popup-card",
+    params: spec,
+    units: "mm",
+    material: { name: "cardstock", thickness: T, finish: "white" },
+    panels,
+    seams: [],
+    glue: glued.map((g) => ({ flap: g.panel, target: g.target })),
+    pieces: [{ id: "card", label: "Card", root: "page-1" }, ...vfolds.map(({ e, i }) => ({ id: `v-${i}`, label: e.label, root: `v-${i}-right` }))],
+    steps: [{ n: 1, label: "Open the card" }],
+    links,
+    marks,
+    card: data,
+    view: { caption: `${W} \xD7 ${2 * D} mm open, ${W} \xD7 ${D} mm closed \xB7 seen at ${display2}\xB0` }
+  };
+}
+function dedupe(poly) {
+  const out = [];
+  for (const p of poly) {
+    const q = out[out.length - 1];
+    if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6) out.push(p);
+  }
+  while (out.length > 1 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < 1e-6) out.pop();
+  const res = [];
+  for (let i = 0; i < out.length; i++) {
+    const a = out[(i - 1 + out.length) % out.length], b = out[i], c = out[(i + 1) % out.length];
+    const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cr) > 1e-7) res.push(b);
+  }
+  return res;
+}
+function clipHalf(sil, side) {
+  const big = 1e5;
+  const half = side === 1 ? [[0, -big], [big, -big], [big, big], [0, big]] : [[-big, -big], [0, -big], [0, big], [-big, big]];
+  try {
+    const res = import_polygon_clipping3.default.intersection([sil], [half]);
+    if (res.length !== 1 || res[0].length !== 1) return null;
+    const ring = res[0][0].slice(0, -1).map(([x, y]) => [r22(x), r22(y)]);
+    return ring;
+  } catch {
+    return null;
+  }
+}
+function ridgeHeight(right, left) {
+  const on = (poly) => {
+    let top = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      if (Math.abs(a[0]) < 1e-6 && Math.abs(b[0]) < 1e-6) top = Math.max(top, a[1], b[1]);
+    }
+    return top;
+  };
+  return Math.min(on(right), on(left));
+}
+function baseLength(poly, side) {
+  let best = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    if (Math.abs(a[1]) < 1e-6 && Math.abs(b[1]) < 1e-6) {
+      const lo = Math.min(side * a[0], side * b[0]), hi = Math.max(side * a[0], side * b[0]);
+      if (lo < 0.01) best = Math.max(best, hi);
+    }
+  }
+  return best;
+}
+
+// src/popup/motion.ts
+function cardTransforms(p, opening) {
+  const data = p.card;
+  if (!data) throw new Error("This pattern is not a pop-up card.");
+  const theta = Math.max(0, Math.min(180, opening));
+  const phi = (180 - theta) * Math.PI / 180;
+  const out = /* @__PURE__ */ new Map();
+  const page2 = rotationAbout([0, 0, 0], [1, 0, 0], phi);
+  const visit = (id, stack = /* @__PURE__ */ new Set()) => {
+    const done = out.get(id);
+    if (done) return done;
+    if (stack.has(id)) throw new Error(`Card motion loops at ${id}`);
+    stack.add(id);
+    const m = data.motions[id];
+    let t = IDENTITY;
+    if (!m || m.kind === "base") t = IDENTITY;
+    else if (m.kind === "turn") {
+      const parent = m.parent ? visit(m.parent, stack) : IDENTITY;
+      t = compose(parent, rotationAbout([0, m.axisY, 0], [1, 0, 0], m.k * phi));
+    } else t = vfoldTransform(m, phi, page2);
+    out.set(id, t);
+    return t;
+  };
+  for (const panel of p.panels) visit(panel.id);
+  return out;
+}
+function frame(ex, ey, ez, at, origin) {
+  const r = [ex[0], ey[0], ez[0], ex[1], ey[1], ez[1], ex[2], ey[2], ez[2]];
+  const ro = [r[0] * origin[0] + r[1] * origin[1], r[3] * origin[0] + r[4] * origin[1], r[6] * origin[0] + r[7] * origin[1]];
+  return { r, t: [at[0] - ro[0], at[1] - ro[1], at[2] - ro[2]] };
+}
+function ridgeDirection(alphaDeg, phi) {
+  const a = alphaDeg * Math.PI / 180, s = Math.sin(a), c = Math.cos(a);
+  const g1 = [c, -s, 0];
+  const g2 = [c, s * Math.cos(phi), s * Math.sin(phi)];
+  const r = cross3(g1, g2);
+  if (len3(r) < 1e-9) return [-s, -c, 0];
+  return norm3(r);
+}
+function vfoldTransform(m, phi, page2) {
+  const a = m.angle * Math.PI / 180, s = Math.sin(a), c = Math.cos(a);
+  const O = [m.at, 0, 0];
+  const g1 = [c, -s, 0];
+  const g2 = [c, s * Math.cos(phi), s * Math.sin(phi)];
+  const r = ridgeDirection(m.angle, phi);
+  const neg = (v) => [-v[0], -v[1], -v[2]];
+  switch (m.part) {
+    case "right":
+      return frame(g1, r, cross3(g1, r), O, m.origin);
+    case "left": {
+      const ex = neg(g2);
+      return frame(ex, r, cross3(ex, r), O, m.origin);
+    }
+    case "tab-right": {
+      const w1 = [s, c, 0];
+      const ey = neg(w1);
+      return frame(g1, ey, cross3(g1, ey), O, m.origin);
+    }
+    case "tab-left": {
+      const g2f = [c, s, 0], w2f = [s, -c, 0];
+      const ex = neg(g2f), ey = neg(w2f);
+      return compose(page2, frame(ex, ey, cross3(ex, ey), O, m.origin));
+    }
+  }
+}
+
+// src/popup/check.ts
+var SWEEP = Array.from({ length: 44 }, (_, i) => 4 + i * 4).concat([180]);
+function segHitsTri2(p, q, a, b, c) {
+  const d = sub3(q, p);
+  const e1 = sub3(b, a), e2 = sub3(c, a);
+  const h = cross3(d, e2);
+  const det = dot3(e1, h);
+  if (Math.abs(det) < 1e-9) return false;
+  const f2 = 1 / det;
+  const s = sub3(p, a);
+  const uu = f2 * dot3(s, h);
+  if (uu < 1e-6 || uu > 1 - 1e-6) return false;
+  const qq = cross3(s, e1);
+  const vv = f2 * dot3(d, qq);
+  if (vv < 1e-6 || uu + vv > 1 - 1e-6) return false;
+  const t = f2 * dot3(e2, qq);
+  return t > 1e-6 && t < 1 - 1e-6;
+}
+var trisIntersect2 = (A, B) => {
+  for (let i = 0; i < 3; i++) if (segHitsTri2(A[i], A[(i + 1) % 3], B[0], B[1], B[2])) return true;
+  for (let i = 0; i < 3; i++) if (segHitsTri2(B[i], B[(i + 1) % 3], A[0], A[1], A[2])) return true;
+  return false;
+};
+function validateCard(p, opts = {}) {
+  const data = p.card;
+  const W = data.width, D = data.depth, t = p.material.thickness;
+  const issues = [];
+  const checks = [];
+  const add = (i) => issues.push(i);
+  const check = (name, before, detail) => {
+    const errs = issues.slice(before).filter((x) => x.severity === "error").length;
+    checks.push({ name, passed: errs === 0, detail: errs ? `${errs} problem${errs > 1 ? "s" : ""}` : detail() });
+  };
+  const byId = new Map(p.panels.map((x) => [x.id, x]));
+  const spec = data.spec;
+  const els = spec.elements;
+  const label = (i) => els[i]?.label ?? `element ${i + 1}`;
+  let n0 = issues.length;
+  const steps = els.map((e, i) => ({ e, i })).filter((x) => x.e.type === "step");
+  const sorted = [...steps].sort((a, b) => a.e.x - b.e.x);
+  for (const { e, i } of steps) {
+    const L = label(i);
+    if (e.x < 5) add({ severity: "error", code: "STEP_AT_EDGE", message: `${L} starts ${e.x.toFixed(1)} mm from the card's left edge; the paper left there is too thin to hold the card together.`, value: e.x, fix: "Keep at least 5 mm between a block and the card's edge: move it right." });
+    if (e.x + e.width > W - 5) add({ severity: "error", code: "STEP_AT_EDGE", message: `${L} ends ${(W - e.x - e.width).toFixed(1)} mm from the card's right edge (the card is ${W} mm wide).`, value: W - e.x - e.width, fix: "Keep at least 5 mm between a block and the card's edge: move it left or make it narrower." });
+    if (e.depth > D - 6) add({ severity: "error", code: "STEP_TOO_DEEP", message: `${L} is ${e.depth} mm deep, so its cut runs almost to the edge of the ${D} mm page.`, value: e.depth, fix: `Make it at most ${D - 6} mm deep.` });
+    if (e.height > D - 6) add({ severity: "error", code: "STEP_TOO_TALL", message: `${L} is ${e.height} mm tall, so its cut runs almost to the edge of the ${D} mm page.`, value: e.height, fix: `Make it at most ${D - 6} mm tall.` });
+    if (e.width < 8) add({ severity: "warning", code: "STEP_NARROW", message: `${L} is only ${e.width} mm wide and will be flimsy.`, value: e.width, fix: "Make blocks at least 8 mm wide." });
+    if (e.depth < 5 || e.height < 5) add({ severity: "warning", code: "STEP_SMALL", message: `${L} is ${e.depth} mm deep and ${e.height} mm tall; under 5 mm it barely shows.`, fix: "Make depth and height at least 5 mm." });
+    const r = e.roofHeight ?? 0;
+    if (r > e.depth - 3) add({ severity: "error", code: "ROOF_TOO_TALL", message: `${L}'s roof is ${r} mm tall but the block is only ${e.depth} mm deep, so the roof would be cut out of the back page.`, value: r, fix: `Make the roof at most ${Math.max(0, e.depth - 3)} mm tall, or make the block deeper.` });
+    const top = byId.get(`step-${i}-top`);
+    const segs = top?.hinge?.segments ?? (top?.hinge ? [top.hinge] : []);
+    const left = segs.length ? segs[0].b[0] - segs[0].a[0] : 0, right = segs.length > 1 ? segs[segs.length - 1].b[0] - segs[segs.length - 1].a[0] : left;
+    if (top && (segs.length < (e.roof && e.roof !== "flat" ? 2 : 1) || Math.min(left, right) < ROOF_MARGIN - 0.5))
+      add({ severity: "error", code: "ROOF_LEAVES_NO_FOLD", message: `${L}'s roof is so wide that the block's top is held by only ${Math.max(0, Math.min(left, right)).toFixed(1)} mm of fold on one side.`, fix: `Leave at least ${ROOF_MARGIN} mm of fold on each side of the roof.` });
+  }
+  for (let k = 1; k < sorted.length; k++) {
+    const A = sorted[k - 1], B = sorted[k];
+    const gap = B.e.x - (A.e.x + A.e.width);
+    if (gap < 0) add({ severity: "error", code: "STEPS_OVERLAP", message: `${label(A.i)} and ${label(B.i)} overlap by ${(-gap).toFixed(1)} mm along the spine.`, value: -gap, fix: `Move ${label(B.i)} to x = ${(A.e.x + A.e.width + 4).toFixed(0)} mm or more.` });
+    else if (gap < 3) add({ severity: "error", code: "STEPS_TOO_CLOSE", message: `Only ${gap.toFixed(1)} mm of paper between ${label(A.i)} and ${label(B.i)}: it will tear.`, value: gap, fix: "Leave at least 3 mm between blocks, or join them into one wider block." });
+  }
+  const vfolds = els.map((e, i) => ({ e, i })).filter((x) => x.e.type === "vfold");
+  for (const { e, i } of vfolds) {
+    const L = label(i);
+    const a = e.angle ?? 45;
+    if (a < 15 || a > 80) add({ severity: "error", code: "VFOLD_ANGLE", message: `${L} is glued at ${a}\xB0 to the spine; a V-fold needs 15\xB0 to 80\xB0.`, value: a, fix: "Use 30\xB0 to 60\xB0: smaller angles open wider and stand more upright." });
+    if (e.at < 2 || e.at > W - 2) add({ severity: "error", code: "VFOLD_OFF_SPINE", message: `${L} sits at ${e.at} mm along a ${W} mm spine.`, value: e.at, fix: "Put `at` inside the card." });
+    const right = byId.get(`v-${i}-right`), left = byId.get(`v-${i}-left`);
+    if (!right || !left) {
+      add({ severity: "error", code: "VFOLD_SHAPE_SPLIT", message: `${L}'s shape falls apart into several pieces when it is split along its centre fold.`, fix: "The shape must be one outline that crosses x = 0 from the base up." });
+      continue;
+    }
+    const o = data.motions[right.id].origin;
+    const loc = (poly) => poly.map(([x, y]) => [x - o[0], y - o[1]]);
+    const rh = ridgeHeight(loc(right.outline), loc(left.outline));
+    if (rh < Math.min(15, e.height * 0.4)) add({ severity: "error", code: "VFOLD_RIDGE_SHORT", message: `${L}'s centre fold is only ${rh.toFixed(1)} mm long, so it will not stand up straight.`, value: rh, fix: "The shape must be solid along its centre line from the base up." });
+    for (const [side, poly] of [["right", right], ["left", left]]) {
+      const base = baseLength(loc(poly.outline), side === "right" ? 1 : -1);
+      const tab = byId.get(`v-${i}-tab-${side}`);
+      const glue = tab ? Math.abs(tab.hinge.b[0] - tab.hinge.a[0]) : 0;
+      if (!tab || glue < 10) add({ severity: "error", code: "VFOLD_TAB_SHORT", message: tab ? `${L}'s ${side} half is glued along only ${glue.toFixed(1)} mm.` : `${L}'s ${side} half is too narrow at its base (${base.toFixed(1)} mm from the centre fold) to take a glue tab.`, value: glue, fix: "Widen the bottom of the shape or the whole piece so each half has at least 15 mm of base from the centre fold." });
+    }
+    if ((e.tab ?? 9) < 6) add({ severity: "warning", code: "VFOLD_TAB_NARROW", message: `${L}'s glue tabs are ${e.tab} mm deep; under 6 mm they tend to peel.`, value: e.tab });
+  }
+  check("Paper rules", n0, () => [steps.length ? `${steps.length} block${steps.length === 1 ? "" : "s"}` : "", vfolds.length ? `${vfolds.length} V-fold${vfolds.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ") + (steps.length ? ", at least 3 mm of paper between cuts" : ", glue tabs long enough"));
+  const broken = issues.some((x) => x.code === "STEPS_OVERLAP") || steps.some(({ e }) => e.x < 0 || e.x + e.width > W || e.depth >= D || e.height >= D);
+  if (broken) return finish();
+  n0 = issues.length;
+  for (const panel of p.panels) {
+    if (panel.outline.length < 3 || area2(panel.outline) < 1) add({ severity: "error", code: "PANEL_DEGENERATE", message: `${panel.label} has no area.`, panels: [panel.id] });
+    else if (!isSimple(panel.outline)) add({ severity: "error", code: "PANEL_SELF_INTERSECTS", message: `${panel.label}'s outline crosses itself.`, panels: [panel.id], fix: "For a custom shape, list the points in order around it." });
+    if (panel.hinge && panel.parent) {
+      const parent = byId.get(panel.parent);
+      for (const s2 of panel.hinge.segments ?? [panel.hinge]) {
+        if (!segmentOnBoundary(panel.outline, s2.a, s2.b, 0.02) || !segmentOnBoundary(parent.outline, s2.a, s2.b, 0.02))
+          add({ severity: "error", code: "HINGE_NOT_ON_PANEL", message: `The fold between ${panel.label} and ${parent.label} does not run along both of their edges.`, panels: [panel.id, parent.id] });
+      }
+    }
+  }
+  const boxes = p.panels.map((x) => bbox2(x.outline));
+  for (let i = 0; i < p.panels.length; i++) for (let j = i + 1; j < p.panels.length; j++) {
+    const A = boxes[i], B = boxes[j];
+    if (A.maxX <= B.minX || B.maxX <= A.minX || A.maxY <= B.minY || B.maxY <= A.minY) continue;
+    const ov = intersectionArea(p.panels[i].outline, p.panels[j].outline);
+    if (ov > 0.5) add({ severity: "error", code: "FLAT_OVERLAP", message: `${p.panels[i].label} and ${p.panels[j].label} overlap by ${ov.toFixed(1)} mm\xB2 on the flat sheet.`, panels: [p.panels[i].id, p.panels[j].id], value: ov, fix: "Check that every block is inside the card and that custom roofs and shapes stay inside their own area." });
+  }
+  for (const panel of p.panels) for (const h of panel.holes ?? []) {
+    const out = differenceArea(h, inset(panel.outline, 2));
+    if (out > 0.3) add({ severity: "error", code: "WINDOW_AT_EDGE", message: `A window in ${panel.label} is closer than 2 mm to its edge.`, panels: [panel.id], fix: "Use fewer windows or a bigger face." });
+  }
+  for (const m of p.marks ?? []) {
+    const target = (m.outline[0][1] + m.outline[1][1] + m.outline[2][1]) / 3 < 0 ? byId.get("page-1") : byId.get("page-2");
+    const off = differenceArea(m.outline, target.outline);
+    if (off > 1) add({ severity: "error", code: "TAB_OFF_PAGE", message: `A glue tab of ${m.label ?? "a V-fold"} lands ${off.toFixed(0)} mm\xB2 off the paper (over a cut-out or past the page edge).`, value: off, fix: "Move the V-fold along the spine, away from the blocks, or make it smaller." });
+  }
+  check("Flat layout", n0, () => `${p.panels.length} panels, no overlap` + ((p.marks ?? []).length ? `, ${(p.marks ?? []).length} glue tabs land on the paper` : "") + (p.panels.some((x) => x.holes?.length) ? ", windows clear of the edges" : ""));
+  const flat = bbox2(p.panels.filter((x) => x.piece === "card").flatMap((x) => x.outline));
+  const sheetName = opts.sheet ?? "A4";
+  const s = Array.isArray(sheetName) ? sheetName : SHEETS[sheetName];
+  if (s) {
+    n0 = issues.length;
+    const fits = (w, h) => w + 10 <= s[0] && h + 10 <= s[1] || w + 10 <= s[1] && h + 10 <= s[0];
+    if (!fits(flat.w, flat.h)) add({ severity: "error", code: "SHEET_TOO_SMALL", message: `The open card is ${flat.w.toFixed(0)} \xD7 ${flat.h.toFixed(0)} mm and does not fit on ${Array.isArray(sheetName) ? "the sheet" : sheetName} (${s[0]} \xD7 ${s[1]} mm) with a 5 mm margin.`, fix: "Use a bigger sheet or a smaller card." });
+    const all = bbox2(p.panels.flatMap((x) => x.outline));
+    if (fits(flat.w, flat.h) && !fits(all.w, all.h)) add({ severity: "info", code: "PIECES_ON_SECOND_SHEET", message: "The V-fold pieces do not fit beside the card: cut them from a second sheet." });
+    check(`Fits on ${Array.isArray(sheetName) ? "the sheet" : sheetName}`, n0, () => `card ${flat.w.toFixed(0)} \xD7 ${flat.h.toFixed(0)} mm open`);
+  }
+  if (issues.some((x) => x.severity === "error" && ["PANEL_DEGENERATE", "PANEL_SELF_INTERSECTS", "VFOLD_SHAPE_SPLIT"].includes(x.code))) return finish();
+  n0 = issues.length;
+  const pose = (theta) => {
+    const T = cardTransforms(p, theta);
+    return { T, at: (id, q) => applyAffine(T.get(id), to3(q)) };
+  };
+  let worstTear = 0, worstAt = 0;
+  for (const th of SWEEP) {
+    const { T, at } = pose(th);
+    for (const panel of p.panels) if (panel.hinge && panel.parent) for (const q of [panel.hinge.a, panel.hinge.b]) {
+      const d = dist3(at(panel.id, q), at(panel.parent, q));
+      if (d > worstTear) {
+        worstTear = d;
+        worstAt = th;
+      }
+    }
+    for (const l of p.links ?? []) for (const q of [l.a, l.b]) {
+      const d = dist3(at(l.panel, q), at(l.other, q));
+      if (d > worstTear) {
+        worstTear = d;
+        worstAt = th;
+      }
+    }
+    for (const g of data.glued) {
+      const tg = T.get(g.target);
+      const n = [tg.r[2], tg.r[5], tg.r[8]], o = tg.t;
+      for (const q of byId.get(g.panel).outline) {
+        const w = at(g.panel, q);
+        const d = Math.abs(dot3(sub3(w, o), n));
+        if (d > worstTear) {
+          worstTear = d;
+          worstAt = th;
+        }
+      }
+    }
+  }
+  if (worstTear > 0.05) add({ severity: "error", code: "PAPER_TEARS", message: `The paper would stretch by ${worstTear.toFixed(2)} mm at ${worstAt}\xB0: the pieces cannot move together.`, value: worstTear });
+  check("Moves as one piece of paper", n0, () => `every fold and glue tab holds from closed to flat (${SWEEP.length} angles)`);
+  n0 = issues.length;
+  const adjacent = /* @__PURE__ */ new Set();
+  const pair = (a, b) => {
+    adjacent.add(`${a}|${b}`);
+    adjacent.add(`${b}|${a}`);
+  };
+  for (const panel of p.panels) if (panel.parent) pair(panel.id, panel.parent);
+  for (const l of p.links ?? []) pair(l.panel, l.other);
+  for (const g of data.glued) pair(g.panel, g.target);
+  for (const { i } of vfolds) {
+    pair(`v-${i}-right`, "page-2");
+    pair(`v-${i}-left`, "page-1");
+    pair(`v-${i}-tab-left`, `v-${i}-right`);
+    pair(`v-${i}-tab-right`, `v-${i}-left`);
+  }
+  const shrink = 0.6;
+  const local = new Map(p.panels.map((x) => {
+    const ins = inset(x.outline, shrink);
+    const idx = ins.length >= 3 ? triangulate(ins) : [];
+    return [x.id, { ins, idx }];
+  }));
+  const reported = /* @__PURE__ */ new Set();
+  for (const th of SWEEP) {
+    const { T } = pose(th);
+    const placed = p.panels.map((panel) => {
+      const { ins, idx } = local.get(panel.id);
+      const m = T.get(panel.id);
+      const pts = ins.map((q) => applyAffine(m, to3(q)));
+      const tris = [];
+      for (let k = 0; k < idx.length; k += 3) tris.push([pts[idx[k]], pts[idx[k + 1]], pts[idx[k + 2]]]);
+      const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+      for (const q of pts) for (let c = 0; c < 3; c++) {
+        min[c] = Math.min(min[c], q[c]);
+        max[c] = Math.max(max[c], q[c]);
+      }
+      return { panel, pts, tris, min, max };
+    });
+    for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
+      const A = placed[i], B = placed[j];
+      const key2 = `${A.panel.id}|${B.panel.id}`;
+      if (adjacent.has(key2) || reported.has(key2)) continue;
+      let sep = false;
+      for (let c = 0; c < 3; c++) if (A.max[c] < B.min[c] || B.max[c] < A.min[c]) sep = true;
+      if (sep) continue;
+      let hit = false;
+      for (const ta of A.tris) {
+        for (const tb of B.tris) if (trisIntersect2(ta, tb)) {
+          hit = true;
+          break;
+        }
+        if (hit) break;
+      }
+      if (hit) {
+        reported.add(key2);
+        add({ severity: "error", code: "COLLISION", message: `${A.panel.label} runs into ${B.panel.label} when the card is open at ${th}\xB0.`, panels: [A.panel.id, B.panel.id], value: th, fix: collisionFix(p, A.panel, B.panel) });
+      }
+    }
+  }
+  check("Nothing collides while it opens and closes", n0, () => `checked every 4\xB0 from 4\xB0 to 180\xB0`);
+  n0 = issues.length;
+  {
+    const { at } = pose(0);
+    const worst = /* @__PURE__ */ new Map();
+    for (const panel of p.panels) {
+      const el = data.element[panel.id];
+      if (el < 0) continue;
+      for (const q of panel.outline) {
+        const w = at(panel.id, q);
+        const out = Math.max(-w[0], w[0] - W, -D - w[1], w[1]);
+        if (out > (worst.get(el) ?? 0)) worst.set(el, out);
+      }
+    }
+    for (const [el, out] of worst) {
+      if (out <= 0.3) continue;
+      const e = els[el];
+      const fix = e.type === "step" ? `Depth + height + roof must be at most ${D} mm on this ${D} mm page (now ${(e.depth + e.height + (e.roofHeight ?? 0)).toFixed(0)} mm): lower the block or its roof, or make it shallower.` : `Make it about ${Math.ceil(out + 2)} mm shorter, or move it ${Math.ceil(out + 2)} mm away from the edge it crosses, or glue it at a different angle.`;
+      add({ severity: "error", code: "STICKS_OUT", message: `${label(el)} sticks ${out.toFixed(1)} mm out of the card when it is closed.`, value: out, fix });
+    }
+  }
+  check("Closes flat inside the card", n0, () => `everything stays inside the ${W} \xD7 ${D} mm closed card`);
+  const shown = pose(data.display);
+  let hMax = 0, depthMax = 0;
+  for (const panel of p.panels) {
+    if (data.element[panel.id] < 0) continue;
+    for (const q of panel.outline) {
+      const w = shown.at(panel.id, q);
+      if (data.display === 180) hMax = Math.max(hMax, w[2]);
+      else {
+        hMax = Math.max(hMax, w[2]);
+        depthMax = Math.max(depthMax, -w[1]);
+      }
+    }
+  }
+  if (steps.length && vfolds.length) add({ severity: "info", code: "MIXED_ANGLES", message: "This card mixes blocks (they stand at 90\xB0 and lie flat at 180\xB0) with V-folds (they stand best at 180\xB0). It is shown at 90\xB0." });
+  checks.push({ name: "Stands up when open", passed: true, detail: data.display === 90 ? `blocks stand up to ${hMax.toFixed(0)} mm tall and ${depthMax.toFixed(0)} mm out from the back page at 90\xB0` : `stands ${hMax.toFixed(0)} mm tall when the card is open flat` });
+  return finish();
+  function finish() {
+    const errors = issues.filter((x) => x.severity === "error").length;
+    const warnings = issues.filter((x) => x.severity === "warning").length;
+    const ok = errors === 0;
+    const all = bbox2(p.panels.flatMap((x) => x.outline));
+    const cut = cutSegments(p);
+    const glueArea = p.panels.filter((x) => x.role === "glue").reduce((s2, x) => s2 + area2(x.outline), 0);
+    const rr = (x) => Math.round(x * 10) / 10;
+    return {
+      ok,
+      summary: ok ? `Opens and closes correctly: ${checks.length} checks passed${warnings ? `, ${warnings} warning${warnings > 1 ? "s" : ""}` : ""}.` : `${errors} problem${errors > 1 ? "s" : ""} found${warnings ? ` and ${warnings} warning${warnings > 1 ? "s" : ""}` : ""}. Fix them and check again.`,
+      checks,
+      issues,
+      measurements: {
+        sheet: { width: rr(all.w), height: rr(all.h) },
+        boardArea: rr(p.panels.reduce((s2, x) => s2 + area2(x.outline) - (x.holes ?? []).reduce((h2, hh) => h2 + area2(hh), 0), 0)),
+        cutLength: rr(totalLength(cut)),
+        creaseLength: rr(totalLength(creases(p))),
+        glueArea: rr(glueArea),
+        panels: p.panels.length,
+        pieces: []
+      }
+    };
+  }
+}
+function collisionFix(p, a, b) {
+  const ea = p.card.element[a.id], eb = p.card.element[b.id];
+  if (ea >= 0 && eb >= 0 && ea !== eb) return "Move one of them further along the spine, make it smaller, or give both V-folds the same angle (V-folds with the same angle move in parallel and never meet).";
+  return "Make the piece smaller or move it along the spine.";
+}
+
+// src/export/card-preview.ts
+function toCardPreviewHtml(p, report, opts = {}) {
+  const c = p.card;
+  const steps = c.spec.elements.filter((e) => e.type === "step").length, vf = c.spec.elements.length - steps;
+  const what = [steps ? `${steps} cut-out block${steps > 1 ? "s" : ""}` : "", vf ? `${vf} V-fold${vf > 1 ? "s" : ""}` : ""].filter(Boolean).join(" and ");
+  const sub = `${c.width} \xD7 ${c.depth} mm closed \xB7 ${what} \xB7 seen at ${c.display}\xB0`;
+  const payload = { pattern: p, report, svg: toSvg(p, { profile: "print" }), dxf: toDxf(p), slug: slugify(p.name) };
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc2(p.name)}</title>
+<style>
+:root { --ink: #f2eee6; --muted: #a49c90; --line: rgba(242,238,230,.14); --paper: #fffdfa; --pink: #22201c; --ok: #2f6f49; --bad: #e07a6e; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink);
+  background: #2a2825; -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1; }
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; outline: none; }
+#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 95% at 50% 42%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%); }
+header { position: fixed; top: 34px; left: 42px; pointer-events: none; max-width: 56vw; }
+.eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { margin: 10px 0 8px; font-size: 32px; line-height: 1.08; letter-spacing: -.028em; font-weight: 650; }
+.sub { font-size: 13.5px; color: var(--muted); }
+nav { position: fixed; top: 34px; right: 42px; display: flex; gap: 26px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+nav button { border: 0; background: none; padding: 4px 0; font-size: 13.5px; font-weight: 550; color: var(--ink); border-bottom: 1px solid transparent; }
+nav button:hover { border-bottom-color: var(--ink); }
+#checks-btn.bad { color: var(--bad); }
+#checks-pop { position: fixed; top: 74px; right: 42px; width: 400px; max-height: 62vh; overflow: auto; padding: 10px 6px; border-radius: 14px; color: #22201c;
+  background: rgba(255,253,250,.97); box-shadow: 0 24px 60px -24px rgba(40,30,20,.38), 0 0 0 1px var(--line); opacity: 0; transform: translateY(-6px); pointer-events: none; transition: .18s ease; }
+body.show-checks #checks-pop { opacity: 1; transform: none; pointer-events: auto; }
+#checks { list-style: none; margin: 0; padding: 0; }
+#checks li { display: grid; grid-template-columns: 20px 1fr; gap: 2px 6px; padding: 8px 12px; font-size: 13px; }
+#checks li .mark { grid-row: span 2; font-size: 12px; line-height: 19px; color: var(--ok); font-weight: 700; }
+#checks li.fail .mark { color: var(--bad); } #checks li.warn .mark { color: #9a6514; }
+#checks li .cn { font-weight: 550; } #checks li .cd { color: #8a8277; font-size: 12px; }
+#checks li.fail .mark { color: #a8352c; }
+.dock { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); width: min(640px, calc(100vw - 40px)); display: grid; grid-template-columns: 44px 1fr auto; gap: 18px; align-items: center;
+  padding: 12px 14px; border-radius: 20px; background: rgba(48,45,41,.72); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 22px 60px -30px rgba(0,0,0,.6), 0 0 0 1px var(--line); }
+#play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--ink); color: #22201c; display: grid; place-items: center; }
+#play svg { width: 16px; height: 16px; } #play .i-pause { display: none; } #play.on .i-play { display: none; } #play.on .i-pause { display: block; }
+.meta { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+#angle { font-size: 14px; font-weight: 600; color: var(--ink); }
+#scrub { -webkit-appearance: none; appearance: none; width: 100%; margin: 0; height: 18px; background: transparent; --p: 0%; }
+#scrub::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) var(--p), rgba(242,238,230,.16) var(--p)); }
+#scrub::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(242,238,230,.16); }
+#scrub::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--ink); }
+#scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #2a2825; border: 1.5px solid var(--ink); }
+#scrub::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 1.5px solid var(--ink); }
+.seg { display: flex; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 8px 11px; border-radius: 10px; font-size: 12.5px; font-weight: 550; color: var(--muted); }
+.seg button:hover { background: rgba(242,238,230,.08); color: var(--ink); }
+#dieline { position: fixed; top: 0; right: 0; bottom: 0; width: min(680px, 94vw); background: #fffdfa; color: #22201c; box-shadow: -30px 0 80px -40px rgba(40,30,20,.45);
+  transform: translateX(102%); transition: transform .28s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; }
+body.show-dieline #dieline { transform: none; }
+.dl-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 28px 30px 10px; }
+.dl-head h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; font-weight: 650; }
+.dl-head p { margin: 5px 0 0; color: #8a8277; font-size: 12.5px; line-height: 1.5; max-width: 470px; }
+#dieline-close { border: 0; color: #22201c; background: rgba(34,32,28,.06); width: 32px; height: 32px; border-radius: 50%; font-size: 15px; }
+#dieline-art { flex: 1; min-height: 0; padding: 10px 30px; display: flex; align-items: center; justify-content: center; overflow: auto; }
+#dieline-art svg { width: 100%; height: auto; max-height: 100%; }
+.dl-foot { display: flex; gap: 10px; padding: 16px 30px 30px; }
+.dl-foot button { flex: 1; height: 42px; border-radius: 12px; border: 0; box-shadow: 0 0 0 1px rgba(34,32,28,.14); background: #fff; color: #22201c; font-weight: 600; font-size: 13.5px; }
+.dl-foot button.primary { background: #22201c; color: #fff; box-shadow: none; }
+.hint { position: fixed; left: 42px; bottom: 42px; font-size: 12px; color: var(--muted); }
+@media (max-width: 1320px) { .hint { display: none; } }
+@media (max-width: 760px) { header { left: 20px; top: 20px; max-width: 80vw; } h1 { font-size: 23px; } nav { top: auto; bottom: 118px; right: 50%; transform: translateX(50%); } .hint { display: none; }
+  #checks-pop { right: 12px; left: 12px; width: auto; top: auto; bottom: 160px; } .dock { bottom: 18px; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="vignette"></div>
+<header>
+  <div class="eyebrow">Fold engine \xB7 pop-up card</div>
+  <h1>${esc2(p.name)}</h1>
+  <div class="sub">${esc2(sub)}</div>
+</header>
+<nav><button id="checks-btn"></button><button id="dieline-btn">Dieline</button></nav>
+<div id="checks-pop"><ul id="checks"></ul></div>
+<div class="dock">
+  <button id="play" aria-label="Play"><svg class="i-play" viewBox="0 0 16 16"><path d="M4 2.5v11l9.5-5.5z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg></button>
+  <div><div class="meta"><span>Opening</span><span id="angle"></span></div><input id="scrub" type="range" step="0.1" value="2"></div>
+  <div class="seg"><button id="to-closed">Closed</button><button id="to-open">Open</button></div>
+</div>
+<div class="hint">Drag to look around \xB7 scroll to zoom \xB7 space to play</div>
+<aside id="dieline">
+  <div class="dl-head"><div><h2>Dieline</h2><p>${esc2(`${report.measurements.sheet.width} \xD7 ${report.measurements.sheet.height} mm \xB7 cut ${Math.round(report.measurements.cutLength)} mm \xB7 fold ${Math.round(report.measurements.creaseLength)} mm.`)} ${vf ? "Glue each V-fold's tabs on the dotted marks, printed side down." : "Cut the solid lines, score the folds, then fold the card in half and push each block forward."}</p></div><button id="dieline-close" aria-label="Close">\u2715</button></div>
+  <div id="dieline-art"></div>
+  <div class="dl-foot"><button id="dl-svg" class="primary">Download SVG</button><button id="dl-dxf">Download DXF</button></div>
+</aside>
+<script>window.__CARD__ = ${safeJson(payload)};</script>
+${viewerTags(opts.viewerModule, "card-viewer")}
+</body>
+</html>`;
+}
+
+// src/popup/report.ts
+function cardReportText(p, r, files = {}) {
+  const c = p.card;
+  const L = [];
+  L.push(p.name);
+  L.push(r.ok ? `RESULT: opens and closes correctly. ${r.summary.replace(/^Opens and closes correctly: /, "")}` : `RESULT: NOT READY. ${r.summary}`);
+  L.push("");
+  L.push("Checks:");
+  for (const k of r.checks) L.push(`  ${k.passed ? "\u2713" : "\u2717"} ${k.name}: ${k.detail}`);
+  if (r.issues.length) {
+    L.push("");
+    L.push("Issues:");
+    for (const i of r.issues) {
+      L.push(`  [${i.severity.toUpperCase()} ${i.code}] ${i.message}`);
+      if (i.fix) L.push(`      fix: ${i.fix}`);
+    }
+  }
+  const m = r.measurements;
+  L.push("");
+  L.push("Measurements:");
+  L.push(`  Card ${c.width} \xD7 ${c.depth} mm closed, ${c.width} \xD7 ${2 * c.depth} mm open, seen at ${c.display}\xB0`);
+  L.push(`  Layout ${m.sheet.width} \xD7 ${m.sheet.height} mm, cut ${(m.cutLength / 10).toFixed(0)} cm, fold ${(m.creaseLength / 10).toFixed(0)} cm${m.glueArea ? `, glue ${(m.glueArea / 100).toFixed(1)} cm\xB2` : ""}`);
+  L.push("");
+  L.push(c.display === 90 ? "How to make it: cut the solid lines, score the folds, fold the card in half (printed side inside) and push each block forward along its folds." : "How to make it: cut out the card and the V-fold pieces, score the folds, fold each piece along its centre (printed side out), fold its tabs under, and glue them on the dotted marks with the card open flat.");
+  const fk = Object.entries(files);
+  if (fk.length) {
+    L.push("");
+    L.push("Files:");
+    const what = { svg: "printable dieline", cricut: "Cricut / Silhouette cut file", laser: "laser cut file (red cut, blue score)", dxf: "DXF for laser / CAD", json: "card description (edit and check again)", preview: "3D preview that opens and closes the card, open in a browser" };
+    for (const [k, v] of fk) L.push(`  ${v}  (${what[k] ?? k})`);
+  }
+  return L.join("\n");
+}
+
+// src/popup/presets.ts
+var CARD_PRESETS = {
+  "old-town": {
+    summary: "Kirigami street cut from one sheet: five houses with spire, gables, stepped roof, saw-tooth roof and windows. Stands at 90\xB0.",
+    spec: {
+      name: "Old town",
+      card: { width: 150, depth: 105 },
+      elements: [
+        { type: "step", x: 10, width: 20, depth: 24, height: 54, roof: "spire", windows: { rows: 4, cols: 2 }, label: "Church" },
+        { type: "step", x: 34, width: 26, depth: 18, height: 34, roof: "gable", windows: { rows: 2, cols: 2 }, door: true, label: "Bakery" },
+        { type: "step", x: 64, width: 24, depth: 28, height: 58, roof: "tiers", windows: { rows: 5, cols: 2 }, label: "Town hall" },
+        { type: "step", x: 92, width: 22, depth: 20, height: 40, roof: "arch", windows: { rows: 3, cols: 2, shape: "arched" }, label: "Chapel" },
+        { type: "step", x: 118, width: 22, depth: 22, height: 30, roof: "sawtooth", windows: { rows: 2, cols: 2 }, door: true, label: "Workshop" }
+      ]
+    }
+  },
+  castle: {
+    summary: "Kirigami castle: a crenellated keep with an arched door between two spired towers. Stands at 90\xB0.",
+    spec: {
+      name: "Castle",
+      card: { width: 150, depth: 105 },
+      elements: [
+        { type: "step", x: 22, width: 20, depth: 30, height: 56, roof: "spire", windows: { rows: 3, cols: 1, shape: "arched" }, label: "West tower" },
+        { type: "step", x: 46, width: 58, depth: 22, height: 42, roof: "crenels", roofHeight: 8, windows: { rows: 1, cols: 4, shape: "arched" }, door: true, label: "Keep" },
+        { type: "step", x: 108, width: 20, depth: 30, height: 56, roof: "spire", windows: { rows: 3, cols: 1, shape: "arched" }, label: "East tower" }
+      ]
+    }
+  },
+  forest: {
+    summary: "Three V-folds glued across the spine: a mountain range at the back, a forest in the middle, a fir tree in front. Stands when the card is open flat (180\xB0).",
+    spec: {
+      name: "Into the forest",
+      card: { width: 150, depth: 105, color: "#f3eee4" },
+      elements: [
+        { type: "vfold", at: 118, angle: 60, width: 110, height: 62, shape: "mountains", label: "Mountains" },
+        { type: "vfold", at: 76, angle: 60, width: 92, height: 54, shape: "forest", label: "Forest" },
+        { type: "vfold", at: 38, angle: 60, width: 52, height: 34, shape: "tree", label: "Fir tree" }
+      ]
+    }
+  },
+  love: {
+    summary: "A big heart standing in the middle of the card with a small one in front of it. Stands when the card is open flat (180\xB0).",
+    spec: {
+      name: "With love",
+      card: { width: 150, depth: 105, color: "#f7f1ea" },
+      elements: [
+        { type: "vfold", at: 92, angle: 70, width: 96, height: 76, shape: "heart", label: "Big heart" },
+        { type: "vfold", at: 40, angle: 70, width: 56, height: 36, shape: "heart", color: "#e2838a", label: "Small heart" }
+      ]
+    }
+  }
+};
+
+// src/popup/index.ts
+function makeCard(spec, opts = {}) {
+  const pattern = buildCard(spec);
+  return { pattern, report: validateCard(pattern, opts) };
+}
+function writeCard(p, report, outDir, formats = ["svg", "dxf", "json", "preview"], baseName) {
+  const dir = resolve2(outDir);
+  mkdirSync2(dir, { recursive: true });
+  const base = baseName ? slugify(baseName) : slugify(p.name);
+  const files = {};
+  const put = (key2, name, data) => {
+    const f2 = join3(dir, name);
+    writeFileSync2(f2, data);
+    files[key2] = f2;
+  };
+  for (const fmt of formats) {
+    if (fmt === "svg") put("svg", `${base}.svg`, toSvg(p, { profile: "print" }));
+    else if (fmt === "cricut" || fmt === "laser") put(fmt, `${base}.${fmt}.svg`, toSvg(p, { profile: fmt }));
+    else if (fmt === "dxf") put("dxf", `${base}.dxf`, toDxf(p));
+    else if (fmt === "json") put("json", `${base}.card.json`, JSON.stringify(p.card.spec, null, 2));
+    else if (fmt === "preview") put("preview", `${base}.preview.html`, toCardPreviewHtml(p, report));
+  }
+  return files;
+}
+var CARD_GUIDE = `A pop-up card is described as JSON: {"name", "card": {"width", "depth", "thickness", "color"}, "elements": [...]}.
+
+Card frame (mm): the spine (centre fold) runs along x from 0 to card.width. Page 1 is on one side of it (depth card.depth), page 2 on the other. Defaults: width 150, depth 105 (A6 closed, A5 open), thickness 0.3 mm cardstock.
+
+Two kinds of element. Use one kind per card: blocks stand at 90\xB0 and lie flat at 180\xB0, V-folds stand best at 180\xB0.
+
+1. "step": a block cut from the card itself (kirigami, parallel fold). One sheet, no glue. The card is seen half open at 90\xB0, like a stage: page 1 is the floor, page 2 the back wall.
+   Fields: x (left edge along the spine), width, depth (how far the front face stands out from the back wall), height (front face height), roof ("flat", "gable", "arch", "tiers", "spire", "crenels", "sawtooth" or "custom" with roofPoints [[u, v], ...], u from 0 to width, v up from the top, first and last v = 0), roofHeight (0 = automatic), windows {"rows", "cols", "shape": "square" | "arched" | "round"}, door (true/false), label, color.
+   Rules: at least 5 mm from the card's side edges and 3 mm between blocks; roof height at most depth - 3; depth + height + roof at most card.depth so it closes inside the card.
+   Skylines look best with blocks of different heights and depths side by side.
+
+2. "vfold": a separate piece glued across the spine with two tabs. The card is seen open flat at 180\xB0, looking along the spine from x = 0. The piece leans toward x = 0 when the card closes.
+   Fields: at (where the foot of its centre fold sits on the spine), angle (glue lines to spine, 15\xB0 to 80\xB0, default 45: larger angles open the V flatter and face you more), width (both halves), height, shape ("tree", "forest", "mountains", "heart", "house", "castle", "rect" or "custom" with points [[x, y], ...], x from -width/2 to width/2, y from 0 up), tab (glue tab depth, default 9), label, color.
+   Rules: it must close inside the card (height \xD7 sin(angle) at most \`at\`, and the halves must stay on the pages). Give layered V-folds the same angle: they then move in parallel and never collide. Put tall ones at the back (large \`at\`) and small ones in front.
+
+The engine builds the dieline, moves the card from closed to flat, and reports every problem with a fix: paper too thin between cuts, a part that sticks out of the closed card, parts that collide while it opens, glue tabs that miss the paper.`;
+
 // src/mcp/tools.ts
+var cardProp = { type: "object", description: 'The card: {"name", "card": {"width", "depth"}, "elements": [...]} as described by list_popup_parts. Give this or preset.' };
+var presetProp = { type: "string", enum: Object.keys(CARD_PRESETS), description: "Start from an example card instead of writing one." };
+var CARD_DESC = "Build a pop-up card (blocks cut from the card, or V-fold pieces glued across the spine), move it from closed to flat to check it (paper between cuts, tearing, collisions while it opens, parts sticking out of the closed card, glue tabs on the paper), and return the dieline and a 3D preview that opens and closes the card. Call list_popup_parts first. Read the result: if it says NOT READY, change the card as the fixes suggest and call again.";
+var cardTools = {
+  list: {
+    name: "list_popup_parts",
+    title: "List pop-up card parts",
+    description: "How to describe a pop-up card for make_popup_card: the two kinds of element (blocks cut from the card that stand at 90\xB0, V-folds glued across the spine that stand at 180\xB0), every field with its unit, the roof and silhouette shapes, the rules, and example cards. Call this before make_popup_card.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true },
+    run() {
+      const ex = Object.entries(CARD_PRESETS).map(([k, v]) => `## ${k}
+${v.summary}
+${JSON.stringify(v.spec)}`).join("\n\n");
+      return text(`${CARD_GUIDE}
+
+Example cards (pass the name as preset, or copy and edit the JSON):
+
+${ex}`, { presets: CARD_PRESETS });
+    }
+  }
+};
+var getCard = (a) => {
+  if (a.card) return typeof a.card === "string" ? JSON.parse(a.card) : a.card;
+  if (a.preset) {
+    const pr = CARD_PRESETS[String(a.preset)];
+    if (!pr) throw new Error(`Unknown preset "${a.preset}". Available: ${Object.keys(CARD_PRESETS).join(", ")}.`);
+    return pr.spec;
+  }
+  throw new Error("Give `card` (a card description) or `preset`.");
+};
+var cardFail = (e) => fail(e instanceof CardError ? `Invalid card:
+- ${e.errors.join("\n- ")}` : e.message);
 var parseSheet = (s) => {
   if (typeof s !== "string" || !s) return void 0;
   const m = /^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)$/i.exec(s.trim());
@@ -4262,7 +5474,7 @@ var CHECK_DESC = "Fold any pattern (a template result you edited, or one you wro
 var MAKE_DESC = "Build a box from a template and its sizes, fold it in 3D to check it (fold lines, closing edges, glue flaps, lids, collisions, size, closed sides, sheet size), and return the cut files and an animated 3D preview. Read the result: if it says NOT READY, change the parameters as the fixes suggest and call again.";
 function localTools(defaultOut) {
   const getPattern = (a) => {
-    if (typeof a.path === "string" && a.path) return loadPattern(resolve2(a.path));
+    if (typeof a.path === "string" && a.path) return loadPattern(resolve3(a.path));
     if (a.pattern) return asPattern(typeof a.pattern === "string" ? JSON.parse(a.pattern) : a.pattern);
     throw new Error("Give either `pattern` or `path`.");
   };
@@ -4277,7 +5489,7 @@ function localTools(defaultOut) {
         const p = build2(a);
         if (isResult(p)) return p;
         const report = validate(p, { sheet: parseSheet(a.sheet) });
-        const files = writePattern(p, report, a.out_dir ? resolve2(a.out_dir) : defaultOut(), getFormats(a.formats), a.name);
+        const files = writePattern(p, report, a.out_dir ? resolve3(a.out_dir) : defaultOut(), getFormats(a.formats), a.name);
         return text(reportText(p, report, files), { ok: report.ok, report, files });
       }
     },
@@ -4301,15 +5513,33 @@ function localTools(defaultOut) {
       run(a) {
         const p = getPattern(a);
         const report = validate(p, { sheet: parseSheet(a.sheet) });
-        const files = writePattern(p, report, a.out_dir ? resolve2(a.out_dir) : defaultOut(), getFormats(a.formats) ?? ALL_FORMATS, a.name);
+        const files = writePattern(p, report, a.out_dir ? resolve3(a.out_dir) : defaultOut(), getFormats(a.formats) ?? ALL_FORMATS, a.name);
         return text(reportText(p, report, files), { ok: report.ok, files });
+      }
+    },
+    cardTools.list,
+    {
+      name: "make_popup_card",
+      title: "Make a pop-up card",
+      description: CARD_DESC + " Files are written to out_dir.",
+      inputSchema: { type: "object", properties: { card: cardProp, preset: presetProp, sheet: sheetProp, formats: formatsProp("svg, dxf, json, preview"), out_dir: { type: "string", description: "Folder for the files. Default: ./fold-engine-output (or $FOLD_ENGINE_OUT)." }, name: { type: "string", description: "Base name for the files." } } },
+      run(a) {
+        let made;
+        try {
+          made = makeCard(getCard(a), { sheet: parseSheet(a.sheet) });
+        } catch (e) {
+          return cardFail(e);
+        }
+        const { pattern: p, report } = made;
+        const files = writeCard(p, report, a.out_dir ? resolve3(a.out_dir) : defaultOut(), getFormats(a.formats), a.name);
+        return text(cardReportText(p, report, files), { ok: report.ok, report, files, card: p.card.spec });
       }
     }
   ];
 }
 
 // src/mcp.ts
-var tools = localTools(() => resolve3(process.env.FOLD_ENGINE_OUT ?? "fold-engine-output"));
+var tools = localTools(() => resolve4(process.env.FOLD_ENGINE_OUT ?? "fold-engine-output"));
 var rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
 var send = (o) => process.stdout.write(JSON.stringify(o) + "\n");
 rl.on("line", (line) => {

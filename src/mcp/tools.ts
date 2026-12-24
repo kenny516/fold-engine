@@ -8,6 +8,36 @@ import { toDxf } from "../export/dxf.js";
 import { slugify } from "../export/preview.js";
 import type { Pattern } from "../pattern.js";
 import { Tool, ToolResult, text, fail } from "./protocol.js";
+import { makeCard, writeCard, cardReportText, CARD_PRESETS, CARD_GUIDE, CardError } from "../popup/index.js";
+
+const cardProp = { type: "object", description: "The card: {\"name\", \"card\": {\"width\", \"depth\"}, \"elements\": [...]} as described by list_popup_parts. Give this or preset." };
+const presetProp = { type: "string", enum: Object.keys(CARD_PRESETS), description: "Start from an example card instead of writing one." };
+const CARD_DESC = "Build a pop-up card (blocks cut from the card, or V-fold pieces glued across the spine), move it from closed to flat to check it (paper between cuts, tearing, collisions while it opens, parts sticking out of the closed card, glue tabs on the paper), and return the dieline and a 3D preview that opens and closes the card. Call list_popup_parts first. Read the result: if it says NOT READY, change the card as the fixes suggest and call again.";
+
+const cardTools = {
+  list: {
+    name: "list_popup_parts",
+    title: "List pop-up card parts",
+    description: "How to describe a pop-up card for make_popup_card: the two kinds of element (blocks cut from the card that stand at 90°, V-folds glued across the spine that stand at 180°), every field with its unit, the roof and silhouette shapes, the rules, and example cards. Call this before make_popup_card.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true },
+    run() {
+      const ex = Object.entries(CARD_PRESETS).map(([k, v]) => `## ${k}\n${v.summary}\n${JSON.stringify(v.spec)}`).join("\n\n");
+      return text(`${CARD_GUIDE}\n\nExample cards (pass the name as preset, or copy and edit the JSON):\n\n${ex}`, { presets: CARD_PRESETS });
+    },
+  } as Tool,
+};
+
+const getCard = (a: Record<string, any>): unknown => {
+  if (a.card) return typeof a.card === "string" ? JSON.parse(a.card) : a.card;
+  if (a.preset) {
+    const pr = CARD_PRESETS[String(a.preset)];
+    if (!pr) throw new Error(`Unknown preset "${a.preset}". Available: ${Object.keys(CARD_PRESETS).join(", ")}.`);
+    return pr.spec;
+  }
+  throw new Error("Give `card` (a card description) or `preset`.");
+};
+const cardFail = (e: unknown): ToolResult => fail(e instanceof CardError ? `Invalid card:\n- ${e.errors.join("\n- ")}` : (e as Error).message);
 
 export const parseSheet = (s?: unknown): string | [number, number] | undefined => {
   if (typeof s !== "string" || !s) return undefined;
@@ -98,6 +128,18 @@ export function localTools(defaultOut: () => string): Tool[] {
         return text(reportText(p, report, files), { ok: report.ok, files });
       },
     },
+    cardTools.list,
+    {
+      name: "make_popup_card", title: "Make a pop-up card", description: CARD_DESC + " Files are written to out_dir.",
+      inputSchema: { type: "object", properties: { card: cardProp, preset: presetProp, sheet: sheetProp, formats: formatsProp("svg, dxf, json, preview"), out_dir: { type: "string", description: "Folder for the files. Default: ./fold-engine-output (or $FOLD_ENGINE_OUT)." }, name: { type: "string", description: "Base name for the files." } } },
+      run(a) {
+        let made;
+        try { made = makeCard(getCard(a), { sheet: parseSheet(a.sheet) }); } catch (e) { return cardFail(e); }
+        const { pattern: p, report } = made;
+        const files = writeCard(p, report, a.out_dir ? resolve(a.out_dir) : defaultOut(), getFormats(a.formats), a.name);
+        return text(cardReportText(p, report, files), { ok: report.ok, report, files, card: p.card!.spec });
+      },
+    },
   ];
 }
 
@@ -106,6 +148,8 @@ export interface RemoteLinks {
   templatePreview(template: string, params: Record<string, unknown>): string;
   /** Preview link for any pattern. */
   patternPreview(p: Pattern): string;
+  /** Preview link for a pop-up card description. */
+  cardPreview(spec: unknown): string;
 }
 
 /** Tools for the hosted (HTTP) server: nothing is written; files come back as embedded resources. */
@@ -170,5 +214,33 @@ export function remoteTools(links: RemoteLinks): Tool[] {
         return { content: [{ type: "text", text: say(p, report, formats, preview) }, ...files(p, formats, preview)], structuredContent: { ok: report.ok, report, preview } };
       },
     },
+    cardTools.list,
+    {
+      name: "make_popup_card", title: "Make a pop-up card", description: CARD_DESC + " The cut files come back as resources, with a link to the 3D preview.",
+      inputSchema: { type: "object", properties: { card: cardProp, preset: presetProp, sheet: sheetProp, formats: formatsProp("svg, dxf, preview") } },
+      annotations: { readOnlyHint: true },
+      run(a) {
+        let made, spec;
+        try { spec = getCard(a); made = makeCard(spec, { sheet: parseSheet(a.sheet) }); } catch (e) { return cardFail(e); }
+        const { pattern: p, report } = made;
+        const formats = (getFormats(a.formats) ?? ["svg", "dxf", "preview"]);
+        const preview = links.cardPreview(p.card!.spec);
+        const base = slugify(p.name);
+        const res = (name: string, mimeType: string, body: string) => ({ type: "resource", resource: { uri: `fold-engine://files/${name}`, mimeType, text: body } });
+        const out: Record<string, unknown>[] = [];
+        for (const f of formats) {
+          if (f === "svg") out.push(res(`${base}.svg`, "image/svg+xml", toSvg(p, { profile: "print" })));
+          if (f === "cricut") out.push(res(`${base}.cricut.svg`, "image/svg+xml", toSvg(p, { profile: "cricut" })));
+          if (f === "laser") out.push(res(`${base}.laser.svg`, "image/svg+xml", toSvg(p, { profile: "laser" })));
+          if (f === "dxf") out.push(res(`${base}.dxf`, "application/dxf", toDxf(p)));
+          if (f === "json") out.push(res(`${base}.card.json`, "application/json", JSON.stringify(p.card!.spec)));
+          if (f === "preview") out.push({ type: "resource_link", uri: preview, name: `${base} 3D preview`, mimeType: "text/html", description: "3D preview that opens and closes the card, with the cut files to download" });
+        }
+        const msg = cardReportText(p, report) + `\n\n3D preview (open in a browser, the card opens and closes; it also has SVG and DXF downloads):\n  ${preview}` +
+          `\n\nAttached as resources: ${formats.filter((f) => f !== "preview").join(", ") || "none"}. Save them to files for the user when they want to cut the card.`;
+        return { content: [{ type: "text", text: msg }, ...out], structuredContent: { ok: report.ok, report, preview, card: p.card!.spec } };
+      },
+    },
   ];
 }
+

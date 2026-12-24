@@ -1,7 +1,7 @@
 {
   "name": "fold-engine",
-  "version": "0.1.0",
-  "description": "Give AI a real packaging engineer: parametric box dielines with a fold checker, SVG/DXF export for cutting machines and an animated 3D fold preview. Library, CLI and MCP server.",
+  "version": "0.2.0",
+  "description": "Give AI a real paper engineer: box dielines and pop-up cards checked by folding them in 3D, SVG/DXF export for cutting machines and an animated 3D preview. Library, CLI and MCP server.",
   "license": "MIT",
   "author": "kenny516 (https://github.com/kenny516)",
   "repository": {
@@ -52,7 +52,10 @@
     "svg",
     "dxf",
     "three.js",
-    "ai-tools"
+    "ai-tools",
+    "pop-up-card",
+    "kirigami",
+    "paper-engineering"
   ],
   "dependencies": {
     "earcut": "^3.3.0",

@@ -9,8 +9,8 @@
     {
       "name": "fold-engine",
       "source": "./plugin",
-      "description": "Parametric box dielines checked by folding them in 3D, with cut files and an animated 3D preview",
-      "version": "0.1.0",
+      "description": "Box dielines and pop-up cards checked by folding them in 3D, with cut files and an animated 3D preview",
+      "version": "0.2.0",
       "author": {
         "name": "kenny516"
       }

@@ -4,6 +4,8 @@ import { describeTemplates, buildFromTemplate, ParamError } from "./templates/in
 import { validate } from "./validate.js";
 import { writePattern, loadPattern, ALL_FORMATS, Format } from "./files.js";
 import { reportText } from "./summary.js";
+import { makeCard, writeCard, cardReportText, CARD_PRESETS, CARD_GUIDE, CardError } from "./popup/index.js";
+import { readFileSync } from "node:fs";
 
 const HELP = `fold-engine — parametric box dielines that are checked by folding them in 3D
 
@@ -12,6 +14,8 @@ Usage
   fold-engine make <template> [--param value]    Build, check and export a box
   fold-engine check <pattern.json>               Check a pattern file
   fold-engine export <pattern.json>              Write all files for a pattern file
+  fold-engine cards                              How to describe a pop-up card, with examples
+  fold-engine card <card.json | example>         Build, check and export a pop-up card
 
 Options
   --out <dir>          Output folder (default ./fold-engine-output)
@@ -19,8 +23,9 @@ Options
   --formats a,b        svg,cricut,laser,dxf,json,preview (default svg,dxf,json,preview)
   --json               Print the report as JSON
 
-Example
+Examples
   fold-engine make reverse-tuck-end --length 60 --width 40 --height 100 --thickness 0.4 --sheet A4
+  fold-engine card old-town
 `;
 
 function parse(argv: string[]) {
@@ -72,10 +77,23 @@ try {
       console.log(opt.json ? JSON.stringify({ report: r, files }, null, 2) : reportText(p, r, files));
       process.exit(r.ok ? 0 : 1);
     }
+    case "cards": {
+      console.log(CARD_GUIDE);
+      console.log(`\nExamples: ${Object.entries(CARD_PRESETS).map(([k, v]) => `\n  ${k}: ${v.summary}`).join("")}`);
+      break;
+    }
+    case "card": {
+      if (!pos[1]) throw new Error("Give a card .json file or an example name. Run `fold-engine cards`.");
+      const spec = CARD_PRESETS[pos[1]]?.spec ?? JSON.parse(readFileSync(resolve(pos[1]), "utf8"));
+      const { pattern: p, report: r } = makeCard(spec, { sheet });
+      const files = writeCard(p, r, out, formats, opt.name);
+      console.log(opt.json ? JSON.stringify({ report: r, files }, null, 2) : cardReportText(p, r, files));
+      process.exit(r.ok ? 0 : 1);
+    }
     default:
       console.log(HELP);
   }
 } catch (e) {
-  console.error(e instanceof ParamError ? `Invalid parameters:\n- ${e.errors.join("\n- ")}` : `Error: ${(e as Error).message}`);
+  console.error(e instanceof ParamError ? `Invalid parameters:\n- ${e.errors.join("\n- ")}` : e instanceof CardError ? `Invalid card:\n- ${e.errors.join("\n- ")}` : `Error: ${(e as Error).message}`);
   process.exit(2);
 }

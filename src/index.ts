@@ -10,3 +10,5 @@ export { toPreviewHtml } from "./export/preview.js";
 export { writePattern, loadPattern, asPattern, checkAndWrite, ALL_FORMATS } from "./files.js";
 export type { Format } from "./files.js";
 export { reportText } from "./summary.js";
+export { buildCard, resolveCard, validateCard, makeCard, writeCard, cardTransforms, cardReportText, CARD_PRESETS, CARD_GUIDE, CardError, toCardPreviewHtml } from "./popup/index.js";
+export type { CardSpec, StepSpec, VFoldSpec, ElementSpec, CardData } from "./popup/index.js";

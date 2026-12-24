@@ -12,12 +12,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const THREE_VERSION = "0.188.0";
 
 /** The viewer: inlined (dist/viewer.js, works offline) when the build has it, otherwise the readable module build that loads three.js from jsDelivr. */
-function viewerTags(viewerModule?: string): string {
+export function viewerTags(viewerModule?: string, name: "viewer" | "card-viewer" = "viewer"): string {
   if (viewerModule) return moduleTags(viewerModule);
-  for (const p of [join(here, "viewer.js"), join(here, "../viewer.js"), join(here, "../../dist/viewer.js")]) {
+  for (const p of [join(here, `${name}.js`), join(here, `../${name}.js`), join(here, `../../dist/${name}.js`)]) {
     if (existsSync(p)) return `<script>${readFileSync(p, "utf8").replace(/<\/script/gi, "<\\/script")}</script>`;
   }
-  for (const p of [join(here, "viewer.esm.js"), join(here, "../server/viewer.esm.js"), join(here, "../../server/viewer.esm.js")]) {
+  for (const p of [join(here, `${name}.esm.js`), join(here, `../server/${name}.esm.js`), join(here, `../../server/${name}.esm.js`)]) {
     if (existsSync(p)) return moduleTags(readFileSync(p, "utf8"));
   }
   throw new Error("The 3D viewer is missing. Run `npm run build` first.");
@@ -29,8 +29,8 @@ function moduleTags(code: string): string {
   return `<script type="importmap">${JSON.stringify(map)}</script>\n<script type="module">${code.replace(/<\/script/gi, "<\\/script")}</script>`;
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
 export function slugify(s: string) {
   return s.replace(/×/g, "x").toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 60) || "pattern";

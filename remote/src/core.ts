@@ -10,6 +10,9 @@ import { validate } from "../../src/validate.js";
 import { asPattern } from "../../src/files.js";
 import { toPreviewHtml } from "../../src/export/preview.js";
 import type { Pattern } from "../../src/pattern.js";
+import { makeCard, toCardPreviewHtml, CardError } from "../../src/popup/index.js";
+// @ts-ignore: text import, inlined by esbuild
+import CARD_VIEWER from "../card-viewer-code.txt";
 // @ts-ignore: text import, inlined by esbuild
 import VIEWER from "../viewer-code.txt";
 
@@ -43,6 +46,7 @@ export async function mcp(req: Request): Promise<Response> {
   const tools = remoteTools({
     templatePreview: (t, params) => `${base}/preview?t=${encodeURIComponent(t)}&p=${encodeURIComponent(JSON.stringify(params ?? {}))}`,
     patternPreview: (p) => `${base}/preview?z=${b64url(deflateRawSync(Buffer.from(JSON.stringify(p, round)), { level: 9 }))}`,
+    cardPreview: (spec) => `${base}/preview?c=${b64url(deflateRawSync(Buffer.from(JSON.stringify(spec, round)), { level: 9 }))}`,
   });
   const msgs = Array.isArray(body) ? body : [body];
   const out = msgs.map((m) => handle(m, tools)).filter(Boolean);
@@ -56,6 +60,7 @@ function json(o: unknown, status: number): Response {
 
 export function preview(req: Request): Response {
   const q = new URL(req.url).searchParams;
+  if (q.get("c")) return cardPreview(q.get("c")!);
   let p: Pattern;
   try {
     if (q.get("z")) {
@@ -71,5 +76,19 @@ export function preview(req: Request): Response {
     return new Response(`Cannot build this pattern: ${msg}`, { status: 400, headers: { "content-type": "text/plain; charset=utf-8" } });
   }
   const html = toPreviewHtml(p, validate(p), { viewerModule: VIEWER as string });
+  return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
+}
+
+function cardPreview(c: string): Response {
+  let html: string;
+  try {
+    if (c.length > 60_000) throw new Error("Card too large for a link.");
+    const spec = JSON.parse(inflateRawSync(fromB64url(c), { maxOutputLength: 500_000 }).toString("utf8"));
+    const { pattern, report } = makeCard(spec);
+    html = toCardPreviewHtml(pattern, report, { viewerModule: CARD_VIEWER as string });
+  } catch (e) {
+    const msg = e instanceof CardError ? e.errors.join(" ") : (e as Error).message;
+    return new Response(`Cannot build this card: ${msg}`, { status: 400, headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
   return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }

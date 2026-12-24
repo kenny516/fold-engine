@@ -31,7 +31,7 @@ test("the hosted MCP server works over Streamable HTTP and its preview links ope
   try {
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 4);
+    assert.equal(tools.length, 6);
     const made: any = await client.callTool({ name: "make_box", arguments: { template: "prism", params: { sides: 5 }, formats: ["svg", "dxf", "json", "preview"] } });
     assert.match(made.content[0].text, /RESULT: folds correctly/);
     const svg = made.content.find((c: any) => c.type === "resource" && c.resource.mimeType === "image/svg+xml");
@@ -45,6 +45,13 @@ test("the hosted MCP server works over Streamable HTTP and its preview links ope
     assert.match(zlink, /\/preview\?z=/);
     const zpage = await fetch(zlink);
     assert.equal(zpage.status, 200);
+    const card: any = await client.callTool({ name: "make_popup_card", arguments: { preset: "forest", formats: ["svg", "preview"] } });
+    assert.match(card.content[0].text, /RESULT: opens and closes correctly/);
+    const clink = card.content.find((c: any) => c.type === "resource_link").uri;
+    assert.match(clink, /\/preview\?c=/);
+    const cpage = await fetch(clink);
+    assert.equal(cpage.status, 200);
+    assert.match(await cpage.text(), /Into the forest/);
     const bad = await fetch(`${base}/preview?t=tray&p=${encodeURIComponent('{"height":1}')}`);
     assert.equal(bad.status, 400);
   } finally {

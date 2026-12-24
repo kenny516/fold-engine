@@ -43,21 +43,27 @@ function subtract(seg: Segment, covers: Segment[]): Segment[] {
 }
 
 export function creases(p: Pattern): Crease[] {
-  return p.panels
-    .filter((x) => x.hinge && x.parent)
-    .map((x) => ({ a: x.hinge!.a, b: x.hinge!.b, panel: x.id, angle: x.angle ?? 0 }));
+  const out: Crease[] = [];
+  for (const x of p.panels) {
+    if (!x.hinge || !x.parent) continue;
+    for (const s of x.hinge.segments ?? [x.hinge]) out.push({ a: s.a, b: s.b, panel: x.id, angle: x.angle ?? 0 });
+  }
+  for (const l of p.links ?? []) out.push({ a: l.a, b: l.b, panel: l.panel, angle: l.angle });
+  return out;
 }
 
-/** Cut segments of one piece: every panel edge that is not a fold line, without duplicates. */
+/** Cut segments of one piece: every panel edge (and window edge) that is not a fold line, without duplicates. */
 export function cutSegments(p: Pattern, piece?: string): Segment[] {
   const panels = p.panels.filter((x) => !piece || x.piece === piece);
-  const hinges: Segment[] = panels.filter((x) => x.hinge && x.parent).map((x) => x.hinge!);
+  const ids = new Set(panels.map((x) => x.id));
+  const hinges: Segment[] = creases(p).filter((c) => ids.has(c.panel));
   const out: Segment[] = [];
   for (const panel of panels) {
-    const o = panel.outline;
-    for (let i = 0; i < o.length; i++) {
-      const seg = { a: o[i], b: o[(i + 1) % o.length] };
-      for (const s of subtract(seg, hinges)) out.push(...subtract(s, out));
+    for (const o of [panel.outline, ...(panel.holes ?? [])]) {
+      for (let i = 0; i < o.length; i++) {
+        const seg = { a: o[i], b: o[(i + 1) % o.length] };
+        for (const s of subtract(seg, hinges)) out.push(...subtract(s, out));
+      }
     }
   }
   return out;
