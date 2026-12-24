@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Workshop } from "./Workshop";
+import { WorkshopRoot } from "./WorkshopRoot";
 
 export const metadata: Metadata = {
   title: "Workshop: fold-engine",
-  description: "Pick a box, set its inside size, watch it fold in 3D and download the cut files.",
+  description: "Pick a box or a pop-up card, set its size, watch it fold or open in 3D and download the cut files.",
 };
 
 export default function Page() {
-  return <Workshop />;
+  return <WorkshopRoot />;
 }

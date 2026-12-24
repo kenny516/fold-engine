@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { TEMPLATES, COMMON_PARAMS, SHORT, build, defaults, slugify, toSvg, toDxf, type ParamSpec, type Values, type Pattern } from "@/lib/engine";
 import type { FoldViewer, ViewerState } from "@/lib/viewer";
 import { DielineArt } from "@/components/DielineArt";
@@ -85,7 +85,7 @@ function Field({ spec, value, onChange }: { spec: ParamSpec; value: number; onCh
   );
 }
 
-export function Workshop() {
+export function Workshop({ switcher }: { switcher?: ReactNode } = {}) {
   const [box, setBox] = useState(TEMPLATES[0].id);
   const [values, setValues] = useState<Values>(() => defaults(TEMPLATES[0]));
   const [sheet, setSheet] = useState("none");
@@ -210,6 +210,7 @@ export function Workshop() {
           ))}
         </div>
         <aside className="ws-side" aria-label="Box settings">
+          {switcher}
           <section className="ws-sec" data-tab="box">
             <h2 id="pick-box">Box</h2>
             <div className="picker" role="radiogroup" aria-labelledby="pick-box">
