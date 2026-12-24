@@ -11,6 +11,7 @@
   "homepage": "https://github.com/kenny516/fold-engine",
   "repository": "https://github.com/kenny516/fold-engine",
   "license": "MIT",
+  "privacyPolicyUrl": "https://fold-engine-mcp.vercel.app/privacy",
   "keywords": [
     "packaging",
     "dieline",
@@ -24,10 +25,8 @@
   ],
   "mcpServers": {
     "fold-engine": {
-      "command": "node",
-      "args": [
-        "${CLAUDE_PLUGIN_ROOT}/server/fold-engine-mcp.js"
-      ]
+      "type": "http",
+      "url": "https://fold-engine-mcp.vercel.app/mcp"
     }
   }
 }

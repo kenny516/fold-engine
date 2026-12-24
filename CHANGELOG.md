@@ -6,4 +6,5 @@
 - Fold checker: fold lines, flat overlap, sheet fit, seams, glue flaps, lids, collisions, stacking order, flaps inside, folded size, closed sides; every issue has a code and a fix.
 - Exports: printable SVG, Cricut SVG, laser SVG, DXF R12, pattern JSON.
 - Self-contained animated 3D fold preview (Three.js).
-- MCP server (4 tools), CLI, TypeScript library, Claude Code plugin with the designing-packaging skill.
+- MCP server (4 tools), local over stdio and hosted over Streamable HTTP, CLI, TypeScript library.
+- Claude Code plugin (`plugin/`) with the designing-packaging skill, connected to the hosted server.

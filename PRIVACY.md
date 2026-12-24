@@ -1,0 +1,39 @@
+# Fold Engine privacy policy
+
+Last updated: December 24, 2026
+
+This policy covers the hosted Fold Engine server at `https://fold-engine-mcp.vercel.app`, which the
+Fold Engine plugin for Claude connects to. Fold Engine is an open source project by kenny516
+(https://github.com/kenny516/fold-engine).
+
+## What the server receives
+
+Your AI client sends the server the box template, sizes and options it chose, or a box pattern
+(panel shapes in millimetres). The server needs nothing else: no account, no name, no email,
+no API key.
+
+## What the server keeps
+
+Nothing. Each request is computed from its own input and the answer is sent back. The server has
+no database and writes no files.
+
+The server runs on Vercel. Like any website on Vercel, the hosting platform records standard
+request logs (time, path, IP address, user agent) that the project owner can see for a limited
+time. A 3D preview link carries the box sizes or the pattern in its address, so it appears in
+those logs. The server does not log the content of MCP requests.
+
+## Third parties
+
+- **Vercel** hosts the server: https://vercel.com/legal/privacy-policy
+- **jsDelivr** serves three.js to the 3D preview page in your browser: https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net
+
+The server sets no cookies and uses no analytics or tracking.
+
+## Running it yourself
+
+You can run the same engine on your own computer, with no network access at all, from the
+source code (see the README).
+
+## Contact
+
+Open an issue at https://github.com/kenny516/fold-engine/issues.

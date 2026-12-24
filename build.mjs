@@ -24,7 +24,7 @@ rmSync("remote/api", { recursive: true, force: true });
 for (const name of ["mcp", "preview", "index"]) {
   await build({
     entryPoints: [`remote/src/api-${name}.ts`], bundle: true, minify: true, platform: "node", format: "esm", target: "node20",
-    outfile: `remote/api/${name}.js`, loader: { ".txt": "text" }, legalComments: "inline",
+    outfile: `remote/api/${name}.js`, loader: { ".txt": "text", ".md": "text" }, legalComments: "inline",
     banner: { js: "// fold-engine hosted server. Built from src/ and remote/src/ by `npm run build`." },
   });
 }

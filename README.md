@@ -57,21 +57,30 @@ RESULT: NOT READY. 2 problems found. Fix them and check again.
 ```
 
 Then ask: *"Make me a hexagonal box for a candle 70 mm wide and 90 mm high, white board, to cut on my Cricut."*
-The plugin needs Node.js 20 or later and nothing else: its MCP server (`server/fold-engine-mcp.js`)
-is a readable, dependency-free file, and it ships the `designing-packaging` skill.
+The plugin (in [`plugin/`](plugin)) installs nothing on your computer: it ships the
+`designing-packaging` skill and connects Claude to the hosted Fold Engine server.
 
-### What the plugin runs, writes and fetches
+### What the plugin connects to
 
-- **Runs** one local process, `node ${CLAUDE_PLUGIN_ROOT}/server/fold-engine-mcp.js`, which talks
-  MCP over stdio. It makes no network requests and reads no credentials.
-- **Writes** the files you ask for (SVG, DXF, JSON, preview HTML) to `./fold-engine-output`,
-  or to `out_dir` / `$FOLD_ENGINE_OUT`. `check_pattern` and `export_pattern` read the pattern
-  file you point them to.
-- **Fetches** nothing itself. The preview pages it writes load three.js
-  (`three@0.188.0`, from cdn.jsdelivr.net) when you open them in a browser. The npm package's
-  previews inline three.js instead and work offline.
+- **Server:** `https://fold-engine-mcp.vercel.app/mcp` (MCP over Streamable HTTP), built from
+  [`remote/`](remote) and `src/` in this repository. It computes each request from its own input
+  and stores nothing ([privacy policy](PRIVACY.md)).
+- **Files:** the tools return the cut files (SVG, Cricut, laser, DXF) and the pattern JSON as MCP
+  resources, and a link to the 3D preview page, `https://fold-engine-mcp.vercel.app/preview`.
+- **Preview:** the preview page loads three.js (`three@0.188.0`) from cdn.jsdelivr.net in your browser.
+
+To keep everything on your computer, use the local server below instead.
 
 ## Use it from any MCP client
+
+Hosted (nothing to install):
+
+```json
+{ "mcpServers": { "fold-engine": { "type": "http", "url": "https://fold-engine-mcp.vercel.app/mcp" } } }
+```
+
+Local, over stdio, with Node.js 20 or later. `server/fold-engine-mcp.js` is a readable,
+dependency-free file that makes no network requests and writes the files to disk:
 
 ```json
 {
@@ -86,11 +95,12 @@ Tools:
 | tool | what it does |
 |---|---|
 | `list_box_templates` | Box families, when to use each, every parameter with unit, default and range |
-| `make_box` | Build a template with sizes, check it, write the files, return the report |
+| `make_box` | Build a template with sizes, check it, return the report, the files and the preview |
 | `check_pattern` | Fold and check any pattern JSON, including ones the model wrote or edited |
-| `export_pattern` | Write SVG, Cricut, laser, DXF, JSON and the 3D preview for a pattern |
+| `export_pattern` | SVG, Cricut, laser, DXF, JSON and the 3D preview for a pattern |
 
-Files go to `./fold-engine-output` unless you pass `out_dir` or set `FOLD_ENGINE_OUT`.
+The local server writes files to `./fold-engine-output` unless you pass `out_dir` or set
+`FOLD_ENGINE_OUT`. The hosted server returns them as resources instead.
 
 ## CLI
 
@@ -159,12 +169,14 @@ templates and board thicknesses, plus targeted broken patterns that each checker
 
 ```bash
 npm install
-npm run build   # tsc, the inlined 3D viewer, and the plugin files in server/
+npm run build   # tsc, the inlined 3D viewer, server/ and remote/api/
 npm test
 ```
 
-`server/` is committed on purpose: it is what the Claude Code plugin runs, built from `src/`
-and `viewer/` without minification. CI fails if it is out of date.
+`server/` (the local stdio server, unminified) and `remote/api/` (the hosted server's Vercel
+functions) are built from `src/`, `viewer/` and `remote/src/` and committed on purpose: they are
+what runs. CI fails if either is out of date. The Vercel project uses `remote/` as its root
+directory and runs no build step, so each push to `main` deploys exactly the committed functions.
 
 ## License
 

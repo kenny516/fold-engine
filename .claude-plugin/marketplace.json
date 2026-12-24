@@ -1,14 +1,19 @@
 {
   "name": "fold-engine",
   "description": "Marketplace for the Fold Engine plugin: packaging dielines checked in 3D",
-  "owner": { "name": "kenny516", "url": "https://github.com/kenny516" },
+  "owner": {
+    "name": "kenny516",
+    "url": "https://github.com/kenny516"
+  },
   "plugins": [
     {
       "name": "fold-engine",
-      "source": "./",
+      "source": "./plugin",
       "description": "Parametric box dielines checked by folding them in 3D, with cut files and an animated 3D preview",
       "version": "0.1.0",
-      "author": { "name": "kenny516" }
+      "author": {
+        "name": "kenny516"
+      }
     }
   ]
 }

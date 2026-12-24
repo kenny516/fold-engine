@@ -3,6 +3,7 @@
   "rewrites": [
     { "source": "/mcp", "destination": "/api/mcp" },
     { "source": "/preview", "destination": "/api/preview" },
+    { "source": "/privacy", "destination": "/api/index?privacy=1" },
     { "source": "/", "destination": "/api/index" }
   ]
 }

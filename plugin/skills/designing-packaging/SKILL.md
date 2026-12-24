@@ -64,7 +64,7 @@ Change one thing at a time and call `make_box` again until it folds correctly.
 
 ## 5. Custom shapes
 
-For a shape no template covers, start from the closest template, open its `.json`, edit panels
+For a shape no template covers, start from the closest template, take its pattern JSON (`make_box` returns it), edit panels
 (outline in mm on the flat sheet, `parent`, `hinge` segment shared with the parent, `angle`
 in degrees, positive folds away from the printed side, `layer` for flaps that go under others),
 then `check_pattern` until it passes and `export_pattern` to get the files. The checker will tell
@@ -75,8 +75,9 @@ you when edges do not meet, a lid does not fit, flaps collide or stick out.
 Give the user:
 
 - the inside size and board you used, and the play you added;
-- the files: `.svg` (print and cut by hand), `.cricut.svg` / `.laser.svg` / `.dxf` for machines,
-  `.preview.html` (animated 3D fold, open it in a browser to see the box fold);
+- the files: the tools return them as resources, so save the ones they need: `.svg` (print and
+  cut by hand), `.cricut.svg` / `.laser.svg` / `.dxf` for machines, `.json` to edit the pattern later;
+- the 3D preview link (the box folds itself in the browser, with SVG and DXF downloads);
 - the folding steps from the preview, if they will assemble it by hand;
 - anything the checker warned about.
 

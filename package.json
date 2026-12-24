@@ -25,7 +25,7 @@
   "files": [
     "dist",
     "server",
-    "skills",
+    "plugin/skills",
     "README.md",
     "LICENSE"
   ],
