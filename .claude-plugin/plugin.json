@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "fold-engine",
+  "displayName": "Fold Engine",
+  "version": "0.1.0",
+  "description": "A packaging engine for Claude: parametric box dielines checked by folding them in 3D, SVG / Cricut / laser / DXF cut files and an animated 3D fold preview.",
+  "author": {
+    "name": "kenny516",
+    "url": "https://github.com/kenny516"
+  },
+  "homepage": "https://github.com/kenny516/fold-engine",
+  "repository": "https://github.com/kenny516/fold-engine",
+  "license": "MIT",
+  "keywords": [
+    "packaging",
+    "dieline",
+    "box",
+    "cardboard",
+    "cricut",
+    "laser-cutting",
+    "svg",
+    "dxf",
+    "mcp"
+  ],
+  "mcpServers": {
+    "fold-engine": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/fold-engine-mcp.mjs"
+      ]
+    }
+  }
+}

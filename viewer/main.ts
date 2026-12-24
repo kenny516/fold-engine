@@ -1,0 +1,411 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import earcut from "earcut";
+import { transforms, stepState } from "../src/fold.js";
+import type { Pattern, Panel } from "../src/pattern.js";
+import type { Affine } from "../src/geometry/vec.js";
+
+interface Payload {
+  pattern: Pattern;
+  report: { ok: boolean; summary: string; checks: { name: string; passed: boolean; detail: string }[]; issues: { severity: string; message: string }[]; measurements: any };
+  svg: string;
+  dxf: string;
+  slug: string;
+}
+const DATA: Payload = (window as any).__FOLD__;
+const P = DATA.pattern;
+const T = P.material.thickness;
+
+// ---------- palette ----------
+const FINISHES = {
+  kraft: { out: 0xc4986a, inn: 0xcfab80, edge: 0x8f6a45, grain: 0.10, rough: 0.92 },
+  white: { out: 0xf3f1ec, inn: 0xe4ded2, edge: 0xcfc7b8, grain: 0.035, rough: 0.78 },
+  black: { out: 0x242427, inn: 0xcdbf9f, edge: 0x2e2c2a, grain: 0.05, rough: 0.6 },
+} as const;
+const fin = FINISHES[P.material.finish] ?? FINISHES.kraft;
+
+function fiberTexture(base: number, amount: number): THREE.CanvasTexture {
+  const s = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d")!;
+  const col = new THREE.Color(base);
+  g.fillStyle = `#${col.getHexString()}`;
+  g.fillRect(0, 0, s, s);
+  const img = g.getImageData(0, 0, s, s);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // fine noise
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (rnd() - 0.5) * 255 * amount * 0.55;
+    img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+  // fibres
+  g.globalAlpha = amount * 1.6;
+  for (let i = 0; i < 1400; i++) {
+    const x = rnd() * s, y = rnd() * s, len = 4 + rnd() * 16, a = rnd() * Math.PI;
+    const dark = rnd() < 0.55;
+    g.strokeStyle = dark ? "rgba(60,40,20,0.5)" : "rgba(255,245,230,0.5)";
+    g.lineWidth = 0.4 + rnd() * 0.6;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+// ---------- renderer ----------
+const host = document.getElementById("stage")!;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(host.clientWidth, host.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.38;
+
+const camera = new THREE.PerspectiveCamera(32, host.clientWidth / host.clientHeight, 1, 20000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+const hemi = new THREE.HemisphereLight(0xfffaf2, 0xcfc4b4, 0.55);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff8ef, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.radius = 6;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.6;
+scene.add(sun, sun.target);
+const rim = new THREE.DirectionalLight(0xfff1e0, 0.6);
+scene.add(rim);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ---------- panels ----------
+const matOut = new THREE.MeshStandardMaterial({ color: 0xffffff, map: fiberTexture(fin.out, fin.grain), roughness: fin.rough, metalness: 0 });
+const matIn = new THREE.MeshStandardMaterial({ color: 0xffffff, map: fiberTexture(fin.inn, fin.grain * 0.9), roughness: 0.95, metalness: 0 });
+const matEdge = new THREE.MeshStandardMaterial({ color: fin.edge, roughness: 0.95, metalness: 0 });
+
+/** Board slab for one panel: printed face at z = -layer*T, inside face T below it. UVs in sheet millimetres. */
+function slab(panel: Panel): THREE.BufferGeometry {
+  const o = panel.outline;
+  const z0 = -(panel.layer ?? 0) * (T * 1.02);
+  const z1 = z0 - T;
+  const idx = earcut(o.flat());
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [];
+  const groups: [number, number, number][] = [];
+  const uvs = 1 / 120;
+  let start = 0;
+  // printed face
+  for (let k = 0; k < idx.length; k += 3) for (const j of [idx[k], idx[k + 1], idx[k + 2]]) {
+    pos.push(o[j][0], o[j][1], z0); nor.push(0, 0, 1); uv.push(o[j][0] * uvs, o[j][1] * uvs);
+  }
+  groups.push([start, idx.length, 0]); start += idx.length;
+  // inside face (reversed winding)
+  for (let k = 0; k < idx.length; k += 3) for (const j of [idx[k + 2], idx[k + 1], idx[k]]) {
+    pos.push(o[j][0], o[j][1], z1); nor.push(0, 0, -1); uv.push(o[j][0] * uvs, o[j][1] * uvs);
+  }
+  groups.push([start, idx.length, 1]); start += idx.length;
+  // edges
+  let n = 0;
+  for (let i = 0; i < o.length; i++) {
+    const a = o[i], b = o[(i + 1) % o.length];
+    const ex = b[0] - a[0], ey = b[1] - a[1];
+    const l = Math.hypot(ex, ey) || 1;
+    const nx = ey / l, ny = -ex / l; // outward for CCW
+    const quad = [[a, z0], [b, z0], [b, z1], [a, z0], [b, z1], [a, z1]] as const;
+    for (const [p, z] of quad) { pos.push(p[0], p[1], z); nor.push(nx, ny, 0); uv.push(0, 0); n++; }
+  }
+  groups.push([start, n, 2]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  for (const [s, c, m] of groups) g.addGroup(s, c, m);
+  return g;
+}
+
+const root = new THREE.Group();
+scene.add(root);
+const MAP = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1); // pattern (x, y, z) -> world (x, -z, y)
+const meshes = new Map<string, THREE.Mesh>();
+const creaseLines: { line: THREE.LineSegments; panel: Panel }[] = [];
+const outlines = new Map<string, THREE.Line>();
+const edgeLineMat = new THREE.LineBasicMaterial({ color: 0x3a2a1a, transparent: true, opacity: P.material.finish === "black" ? 0.5 : 0.16 });
+const creaseMat = new THREE.LineBasicMaterial({ color: 0x5b4632, transparent: true, opacity: 0.35 });
+for (const panel of P.panels) {
+  const mesh = new THREE.Mesh(slab(panel), [matOut, matIn, matEdge]);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.matrixAutoUpdate = false;
+  root.add(mesh);
+  meshes.set(panel.id, mesh);
+  {
+    const z = -(panel.layer ?? 0) * (T * 1.02) + 0.03;
+    const pts = panel.outline.map((q) => new THREE.Vector3(q[0], q[1], z));
+    const g = new THREE.BufferGeometry().setFromPoints([...pts, pts[0]]);
+    const edge = new THREE.Line(g, edgeLineMat);
+    edge.matrixAutoUpdate = false;
+    root.add(edge);
+    outlines.set(panel.id, edge);
+  }
+  if (panel.hinge) {
+    const z = -(panel.layer ?? 0) * T + 0.06;
+    const g = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(panel.hinge.a[0], panel.hinge.a[1], z), new THREE.Vector3(panel.hinge.b[0], panel.hinge.b[1], z),
+    ]);
+    const line = new THREE.LineSegments(g, creaseMat.clone());
+    line.matrixAutoUpdate = false;
+    root.add(line);
+    creaseLines.push({ line, panel });
+  }
+}
+
+const toM4 = (a: Affine) => new THREE.Matrix4().set(a.r[0], a.r[1], a.r[2], a.t[0], a.r[3], a.r[4], a.r[5], a.t[1], a.r[6], a.r[7], a.r[8], a.t[2], 0, 0, 0, 1);
+const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const STEPS = P.steps.length;
+
+/** Places every panel for timeline value u in [0, STEPS]; returns the world bounding box. */
+const tmp = new THREE.Vector3();
+function pose(u: number): THREE.Box3 {
+  const tr = transforms(P, stepState(P, u, ease));
+  let minY = Infinity;
+  const mats = new Map<string, THREE.Matrix4>();
+  for (const panel of P.panels) {
+    const m = new THREE.Matrix4().multiplyMatrices(MAP, toM4(tr.get(panel.id)!));
+    mats.set(panel.id, m);
+    for (const q of panel.outline) for (const z of [0, -T * (1 + (panel.layer ?? 0))]) {
+      tmp.set(q[0], q[1], z).applyMatrix4(m);
+      if (tmp.y < minY) minY = tmp.y;
+    }
+  }
+  const lift = new THREE.Matrix4().makeTranslation(0, -minY, 0);
+  const box = new THREE.Box3();
+  for (const panel of P.panels) {
+    const m = new THREE.Matrix4().multiplyMatrices(lift, mats.get(panel.id)!);
+    const mesh = meshes.get(panel.id)!;
+    mesh.matrix.copy(m);
+    mesh.matrixWorldNeedsUpdate = true;
+    const ol = outlines.get(panel.id)!;
+    ol.matrix.copy(m);
+    ol.matrixWorldNeedsUpdate = true;
+    for (const q of panel.outline) box.expandByPoint(tmp.set(q[0], q[1], 0).applyMatrix4(m));
+  }
+  for (const { line, panel } of creaseLines) {
+    const parent = panel.parent ? meshes.get(panel.parent)! : null;
+    line.matrix.copy(parent ? parent.matrix : meshes.get(panel.id)!.matrix);
+    line.matrixWorldNeedsUpdate = true;
+    const k = Math.min(1, u - ((panel.step ?? 1) - 1));
+    (line.material as THREE.LineBasicMaterial).opacity = 0.4 - 0.26 * Math.max(0, Math.min(1, k));
+  }
+  return box;
+}
+
+// ---------- framing ----------
+const finalBox = pose(STEPS);
+const flatBox = pose(0);
+const frontId = P.view?.front;
+function frontDir(): THREE.Vector3 {
+  pose(STEPS);
+  const m = frontId ? meshes.get(frontId)!.matrix : null;
+  const n = new THREE.Vector3(0, 0, 1);
+  if (m) n.transformDirection(m);
+  n.y = 0;
+  if (n.lengthSq() < 1e-6) n.set(0, 0, 1);
+  return n.normalize();
+}
+const FRONT = frontDir();
+const SIDE = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), FRONT).normalize();
+const VIEW_DIR = FRONT.clone().multiplyScalar(1).add(SIDE.clone().multiplyScalar(-0.62)).add(new THREE.Vector3(0, 0.78, 0)).normalize();
+
+/** Smallest camera distance along `dir` that shows every corner of the box between the header and the dock. */
+const fitDistance = (box: THREE.Box3, dir: THREE.Vector3 = VIEW_DIR) => {
+  const c = box.getCenter(new THREE.Vector3());
+  const f = dir.clone().normalize();
+  const r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), f).normalize();
+  const up = new THREE.Vector3().crossVectors(f, r);
+  const H = host.clientHeight;
+  const usable = Math.max(0.4, (H - 300) / H);
+  const tanV = Math.tan(((camera.fov * Math.PI) / 180) / 2) * usable;
+  const tanH = Math.tan(((camera.fov * Math.PI) / 180) / 2) * camera.aspect * 0.82;
+  let d = 1;
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+    const v = new THREE.Vector3(x, y, z).sub(c);
+    d = Math.max(d, Math.abs(v.dot(r)) / tanH + v.dot(f), Math.abs(v.dot(up)) / tanV + v.dot(f));
+  }
+  return d * 1.04;
+};
+const target = new THREE.Vector3();
+let desiredTarget = new THREE.Vector3();
+let desiredDist = 0;
+let userMoved = false;
+controls.addEventListener("start", () => { userMoved = true; });
+
+function placeLights(box: THREE.Box3) {
+  const c = box.getCenter(new THREE.Vector3());
+  const r = Math.max(60, box.getSize(new THREE.Vector3()).length());
+  const d = r * 2.2;
+  sun.position.copy(c).add(FRONT.clone().multiplyScalar(0.35 * d)).add(SIDE.clone().multiplyScalar(-0.75 * d)).add(new THREE.Vector3(0, 1.25 * d, 0));
+  sun.target.position.copy(c);
+  const cam = sun.shadow.camera as THREE.OrthographicCamera;
+  cam.left = cam.bottom = -r * 1.2; cam.right = cam.top = r * 1.2;
+  cam.near = 1; cam.far = d * 4;
+  cam.updateProjectionMatrix();
+  rim.position.copy(c).add(FRONT.clone().multiplyScalar(-d)).add(SIDE.clone().multiplyScalar(d)).add(new THREE.Vector3(0, 0.5 * d, 0));
+  ground.scale.set(r * 12, r * 12, 1);
+  ground.position.set(c.x, 0, c.z);
+}
+const both = flatBox.clone().union(finalBox);
+placeLights(both);
+{
+  const c = flatBox.getCenter(new THREE.Vector3());
+  target.copy(c);
+  camera.position.copy(c).add(VIEW_DIR.clone().multiplyScalar(fitDistance(flatBox) * 0.92));
+  controls.target.copy(target);
+}
+
+// ---------- timeline ----------
+let u = 0;
+let playing = false;
+let last = performance.now();
+const SPEED = 1 / 1.05; // steps per second
+let holdUntil = 0;
+
+const $ = (id: string) => document.getElementById(id)!;
+const scrub = $("scrub") as HTMLInputElement;
+scrub.max = String(STEPS);
+const stepLabel = $("step-label");
+const stepCount = $("step-count");
+const playBtn = $("play");
+const ticks = $("ticks");
+for (let i = 1; i < STEPS; i++) {
+  const s = document.createElement("span");
+  s.style.left = `${(i / STEPS) * 100}%`;
+  ticks.appendChild(s);
+}
+function setPlaying(p: boolean) {
+  playing = p;
+  playBtn.classList.toggle("on", p);
+  playBtn.setAttribute("aria-label", p ? "Pause" : "Play");
+  if (p && u >= STEPS - 1e-3) u = 0;
+  last = performance.now();
+}
+playBtn.addEventListener("click", () => setPlaying(!playing));
+scrub.addEventListener("input", () => { setPlaying(false); u = Number(scrub.value); });
+$("to-flat").addEventListener("click", () => { setPlaying(false); u = 0; });
+$("to-folded").addEventListener("click", () => { setPlaying(false); u = STEPS; });
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
+  if (e.code === "ArrowRight") { setPlaying(false); u = Math.min(STEPS, Math.floor(u + 1e-6) + 1); }
+  if (e.code === "ArrowLeft") { setPlaying(false); u = Math.max(0, Math.ceil(u - 1e-6) - 1); }
+});
+
+function updateUi() {
+  scrub.value = String(u);
+  scrub.style.setProperty("--p", `${(u / STEPS) * 100}%`);
+  const i = Math.min(STEPS, Math.max(1, Math.ceil(u - 1e-6) || 1));
+  const done = u >= STEPS - 1e-3;
+  stepCount.textContent = u <= 1e-3 ? "Flat" : done ? "Done" : `${i} / ${STEPS}`;
+  stepLabel.textContent = u <= 1e-3 ? "Cut out, printed side down" : done ? "Assembled" : P.steps[i - 1].label;
+}
+
+function frame(now: number) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (playing && now > holdUntil) {
+    u = Math.min(STEPS, u + dt * SPEED);
+    if (u >= STEPS) setPlaying(false);
+  }
+  const box = pose(u);
+  if (!userMoved) {
+    desiredTarget = box.getCenter(new THREE.Vector3());
+    desiredDist = fitDistance(box);
+    const k = 1 - Math.pow(0.0015, dt);
+    target.lerp(desiredTarget, k);
+    const curDir = camera.position.clone().sub(controls.target).normalize();
+    const curDist = camera.position.distanceTo(controls.target);
+    const dist = curDist + (desiredDist - curDist) * k;
+    controls.target.copy(target);
+    camera.position.copy(target).add(curDir.lerp(VIEW_DIR, k * 0.5).normalize().multiplyScalar(dist));
+  }
+  controls.update();
+  updateUi();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+function resize() {
+  renderer.setSize(host.clientWidth, host.clientHeight);
+  camera.aspect = host.clientWidth / host.clientHeight;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+
+// ---------- panels: report and dieline ----------
+const r = DATA.report;
+const badge = $("badge");
+badge.classList.add(r.ok ? "ok" : "bad");
+$("badge-text").textContent = r.ok ? `Folds correctly · ${r.checks.length} checks` : r.summary;
+const checksEl = $("checks");
+for (const c of r.checks) {
+  const li = document.createElement("li");
+  li.className = c.passed ? "pass" : "fail";
+  li.innerHTML = `<span class="mark">${c.passed ? "✓" : "✕"}</span><span class="cn"></span><span class="cd"></span>`;
+  (li.querySelector(".cn") as HTMLElement).textContent = c.name;
+  (li.querySelector(".cd") as HTMLElement).textContent = c.detail;
+  checksEl.appendChild(li);
+}
+for (const i of r.issues) {
+  const li = document.createElement("li");
+  li.className = i.severity === "error" ? "fail" : "warn";
+  li.innerHTML = `<span class="mark">${i.severity === "error" ? "✕" : "!"}</span><span class="cn"></span>`;
+  (li.querySelector(".cn") as HTMLElement).textContent = i.message;
+  checksEl.appendChild(li);
+}
+badge.addEventListener("click", () => document.body.classList.toggle("show-checks"));
+$("dieline-btn").addEventListener("click", () => document.body.classList.toggle("show-dieline"));
+$("dieline-close").addEventListener("click", () => document.body.classList.remove("show-dieline"));
+$("dieline-art").innerHTML = DATA.svg.replace(/^<\?xml[^>]*>/, "").replace(/<svg([^>]*?) width="[^"]*" height="[^"]*"/, "<svg$1");
+const download = (name: string, text: string, type: string) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+};
+$("dl-svg").addEventListener("click", () => download(`${DATA.slug}.svg`, DATA.svg, "image/svg+xml"));
+$("dl-dxf").addEventListener("click", () => download(`${DATA.slug}.dxf`, DATA.dxf, "application/dxf"));
+
+const params = new URLSearchParams(location.search);
+if (params.has("u")) u = Math.max(0, Math.min(STEPS, Number(params.get("u"))));
+if (params.has("dieline")) document.body.classList.add("show-dieline");
+if (params.has("checks")) document.body.classList.add("show-checks");
+(window as any).__setU = (x: number) => { u = x; userMoved = false; };
+(window as any).__snapCamera = () => {
+  const box = pose(u);
+  target.copy(box.getCenter(new THREE.Vector3()));
+  controls.target.copy(target);
+  camera.position.copy(target).add(VIEW_DIR.clone().multiplyScalar(fitDistance(box)));
+};
+if (params.has("u")) (window as any).__snapCamera();
+requestAnimationFrame(frame);
+if (!params.has("u") && !params.has("still")) setTimeout(() => setPlaying(true), 900);

@@ -1,0 +1,69 @@
+{
+  "name": "fold-engine",
+  "version": "0.1.0",
+  "description": "Give AI a real packaging engineer: parametric box dielines with a fold checker, SVG/DXF export for cutting machines and an animated 3D fold preview. Library, CLI and MCP server.",
+  "license": "MIT",
+  "author": "kenny516 (https://github.com/kenny516)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kenny516/fold-engine.git"
+  },
+  "homepage": "https://github.com/kenny516/fold-engine",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "fold-engine": "dist/cli.js",
+    "fold-engine-mcp": "dist/mcp.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p . && node build.mjs",
+    "test": "node --test --import tsx test/*.test.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "prepare": "npm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "packaging",
+    "dieline",
+    "box",
+    "cardboard",
+    "folding",
+    "origami",
+    "mcp",
+    "model-context-protocol",
+    "cricut",
+    "laser-cutting",
+    "svg",
+    "dxf",
+    "three.js",
+    "ai-tools"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "earcut": "^3.3.0",
+    "polygon-clipping": "^0.15.7",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
