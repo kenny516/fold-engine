@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/archivo/wdth.css";
 import "./globals.css";
 
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
   title: "fold-engine: box dielines that actually fold",
   description:
     "Design a box, watch it fold in 3D, and download cut files for your printer, Cricut or laser. Open source, and usable by Claude and Codex as an MCP tool.",

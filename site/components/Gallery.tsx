@@ -22,11 +22,15 @@ export function Gallery() {
       io.disconnect();
       const { FoldViewer } = await import("@/lib/viewer");
       const host = document.createElement("div");
-      const v = new FoldViewer(host, { interactive: false, size: [560, 440], pixelRatio: Math.min(2, window.devicePixelRatio), padTop: 10, padBottom: 10, widthShare: 0.86, shadow: 0.2 });
+      const v = new FoldViewer(host, { interactive: false, size: [560, 440], pixelRatio: Math.min(2, window.devicePixelRatio), padTop: 36, padBottom: 36, widthShare: 0.86, shadow: 0.13 });
       for (const { t, pattern } of items) {
         if (!alive) break;
-        const url = v.snapshot(pattern);
-        setShots((s) => ({ ...s, [t.id]: url }));
+        try {
+          const url = v.snapshot(pattern);
+          setShots((s) => ({ ...s, [t.id]: url }));
+        } catch (err) {
+          console.error("snapshot failed", t.id, err);
+        }
         await new Promise((r) => setTimeout(r, 30));
       }
       v.dispose();
