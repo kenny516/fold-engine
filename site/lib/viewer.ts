@@ -485,6 +485,14 @@ export class FoldViewer {
     return this.renderer.domElement.toDataURL(type);
   }
 
+  /** Space kept free above and below the box (px), for overlays such as the title and the play bar. */
+  setPadding(top: number, bottom: number) {
+    this.opts.padTop = top;
+    this.opts.padBottom = bottom;
+    this.applyViewOffset();
+    if (!this.raf) this.renderOnce();
+  }
+
   resize() {
     const [w, h] = this.size();
     this.renderer.setSize(w, h);

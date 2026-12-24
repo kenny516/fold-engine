@@ -87,6 +87,7 @@ export function Workshop() {
   const [moved, setMoved] = useState(false);
   const [copied, setCopied] = useState(false);
   const [viewerReady, setViewerReady] = useState(false);
+  const [tab, setTab] = useState<"box" | "size" | "checks" | "files">("box");
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<FoldViewer | null>(null);
   const lastGood = useRef<Pattern | null>(null);
@@ -131,6 +132,10 @@ export function Workshop() {
       const { FoldViewer } = await import("@/lib/viewer");
       if (!alive) return;
       const v = new FoldViewer(el, { padTop: 96, padBottom: 120, widthShare: 0.8, shadow: 0.3 });
+      const small = window.matchMedia("(max-width: 900px)");
+      const pads = () => (small.matches ? v.setPadding(84, 76) : v.setPadding(96, 120));
+      pads();
+      small.addEventListener("change", pads);
       v.onState = (s) => setVs(s);
       v.renderer.domElement.addEventListener("pointerdown", () => setMoved(true));
       viewer.current = v;
@@ -176,8 +181,18 @@ export function Workshop() {
   return (
     <div className="ws">
       <header className="ws-top"><Nav current="workshop" /></header>
-      <div className="ws-body">
+      <div className="ws-body" data-tab={tab}>
+        <div className="ws-tabs" role="tablist" aria-label="Workshop panels">
+          {([["box", "Box"], ["size", "Size"], ["checks", "Checks"], ["files", "Files"]] as const).map(([id, name]) => (
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+              {id === "checks" && report ? <span className={`tab-dot${report.ok ? "" : " bad"}`} aria-hidden="true" /> : null}
+              {name}
+              {id === "checks" && report && !report.ok ? <span className="sr-only"> (problems to fix)</span> : null}
+            </button>
+          ))}
+        </div>
         <aside className="ws-side" aria-label="Box settings">
+          <section className="ws-sec" data-tab="box">
           <h2 id="pick-box">Box</h2>
           <div className="picker" role="radiogroup" aria-labelledby="pick-box">
             {TEMPLATES.map((t) => (
@@ -187,7 +202,9 @@ export function Workshop() {
               </button>
             ))}
           </div>
+          </section>
 
+          <section className="ws-sec" data-tab="size">
           <h2>Size</h2>
           {sizeParams.map((s) => (
             <Field key={`${box}-${s.name}`} spec={s} value={Number(values[s.name])} onChange={(x) => setValue(s.name, x)} />
@@ -208,6 +225,7 @@ export function Workshop() {
             {SHEET_OPTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
           <p className="help" style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 0" }}>The checker warns when the dieline does not fit the sheet you cut from.</p>
+          </section>
         </aside>
 
         <section className="ws-stage mat" aria-label="3D preview">
@@ -218,7 +236,7 @@ export function Workshop() {
               <p>{caption}{pattern ? `, ${pattern.material.thickness} mm ${pattern.material.finish} board` : ""}</p>
             </div>
             {report ? (
-              <a className={`badge${report.ok ? "" : " bad"}`} href="#checks">
+              <a className={`badge${report.ok ? "" : " bad"}`} href="#checks" onClick={() => setTab("checks")}>
                 <span className="dot" />
                 {report.ok ? `Folds correctly, ${report.checks.length} checks passed` : `${errors.length} ${errors.length === 1 ? "problem" : "problems"} to fix`}
               </a>
@@ -249,7 +267,7 @@ export function Workshop() {
         </section>
 
         <aside className="ws-out" aria-label="Checks and files">
-          <div>
+          <div className="ws-sec" data-tab="checks">
             <h2 id="checks">Checks</h2>
             {report ? (
               <>
@@ -277,7 +295,7 @@ export function Workshop() {
             ) : <p className="help">Fix the size above to run the checks.</p>}
           </div>
 
-          <div>
+          <div className="ws-sec" data-tab="files">
             <h2>Dieline</h2>
             {pattern ? (
               <div className="dieline-box"><DielineArt pattern={pattern} cut="#16211c" fold="#2563eb" fill="#f7efe4" stroke={1} /></div>
@@ -290,7 +308,7 @@ export function Workshop() {
             <div className="legend"><span><i />Cut</span><span><i className="fold" />Fold</span></div>
           </div>
 
-          <div>
+          <div className="ws-sec" data-tab="files">
             <h2>Download</h2>
             <div className="downloads">
               <button className="dl primary" disabled={!pattern} onClick={() => pattern && download(`${slug}.svg`, toSvg(pattern, { profile: "print" }), "image/svg+xml")}>
