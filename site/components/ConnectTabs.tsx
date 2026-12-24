@@ -2,30 +2,34 @@
 import { useState } from "react";
 
 type Snippet = { file?: string; code: string };
+const URL_MCP = "https://fold-engine-mcp.vercel.app/mcp";
 const TABS: { id: string; label: string; snippets: Snippet[]; hint: React.ReactNode }[] = [
   {
     id: "plugin",
     label: "Claude Code plugin",
     snippets: [{ code: "/plugin marketplace add kenny516/fold-engine\n/plugin install fold-engine@fold-engine" }],
-    hint: <><p>Installs the MCP server and the <em>designing-packaging</em> skill in one go. It needs Node.js 20 or later and nothing else.</p></>,
+    hint: <p>Adds the hosted fold-engine server and the <em>designing-packaging</em> skill in one go. Nothing to install on your machine.</p>,
   },
   {
     id: "claude-mcp",
-    label: "Claude Code (MCP only)",
-    snippets: [{ code: "git clone https://github.com/kenny516/fold-engine\nclaude mcp add fold-engine -- node ./fold-engine/server/fold-engine-mcp.js" }],
-    hint: <p>Adds only the four tools, without the skill. The server is one readable file with no dependencies.</p>,
-  },
-  {
-    id: "codex",
-    label: "Codex",
-    snippets: [{ file: "~/.codex/config.toml", code: '[mcp_servers.fold-engine]\ncommand = "node"\nargs = ["/path/to/fold-engine/server/fold-engine-mcp.js"]' }],
-    hint: <p>Clone the repository first, then point Codex at the server file.</p>,
+    label: "Claude Code (server only)",
+    snippets: [{ code: `claude mcp add --transport http fold-engine ${URL_MCP}` }],
+    hint: <p>Adds only the four tools, without the skill.</p>,
   },
   {
     id: "any",
     label: "Any MCP client",
-    snippets: [{ file: "mcp.json", code: '{\n  "mcpServers": {\n    "fold-engine": {\n      "command": "node",\n      "args": ["/path/to/fold-engine/server/fold-engine-mcp.js"]\n    }\n  }\n}' }],
-    hint: <p>Tools: <em>list_box_templates</em>, <em>make_box</em>, <em>check_pattern</em> and <em>export_pattern</em>. Files land in <em>./fold-engine-output</em>.</p>,
+    snippets: [{ file: "mcp.json", code: `{\n  "mcpServers": {\n    "fold-engine": {\n      "type": "http",\n      "url": "${URL_MCP}"\n    }\n  }\n}` }],
+    hint: <p>The server speaks MCP over Streamable HTTP and needs no account. Tools: <em>list_box_templates</em>, <em>make_box</em>, <em>check_pattern</em> and <em>export_pattern</em>.</p>,
+  },
+  {
+    id: "local",
+    label: "Local (Codex and others)",
+    snippets: [
+      { code: "git clone https://github.com/kenny516/fold-engine" },
+      { file: "~/.codex/config.toml", code: '[mcp_servers.fold-engine]\ncommand = "node"\nargs = ["/path/to/fold-engine/server/fold-engine-mcp.js"]' },
+    ],
+    hint: <p>Runs the server on your own machine over stdio, with Node.js 20 or later. It is one readable file with no dependencies, and the files it writes land in <em>./fold-engine-output</em>.</p>,
   },
 ];
 
@@ -58,7 +62,7 @@ export function ConnectTabs() {
         <div>{cur.snippets.map((s, i) => <Code key={i} s={s} />)}</div>
         <div className="hint">
           {cur.hint}
-          <p>Then ask in plain words: <em>“A hexagonal box for a candle 70 mm wide and 90 mm tall, white board, for my Cricut.”</em> The model picks the box, the engine folds and checks it, and the files are written next to you.</p>
+          <p>Then ask in plain words: <em>“A hexagonal box for a candle 70 mm wide and 90 mm tall, white board, for my Cricut.”</em> The model picks the box, and the engine folds it, checks it and hands back the cut files.</p>
         </div>
       </div>
     </>

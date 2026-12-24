@@ -100,8 +100,8 @@ export default function Home() {
         <div className="inner">
           <h2 id="connect-title">Give your AI a packaging engineer.</h2>
           <p className="section-lede">
-            fold-engine is an MCP server. Claude, Codex or any MCP client can list the boxes, make one,
-            check a pattern it wrote itself and export the files.
+            fold-engine is an MCP server, hosted or on your own machine. Claude, Codex or any MCP client
+            can list the boxes, make one, check a pattern it wrote itself and export the files.
           </p>
           <ConnectTabs />
         </div>
@@ -112,6 +112,7 @@ export default function Home() {
         <span>Open source under the MIT licence.</span>
         <span className="right">
           <a href="/workshop">Workshop</a>
+          <a href="https://fold-engine-mcp.vercel.app/privacy">Privacy</a>
           <a href={REPO}>GitHub</a>
         </span>
       </footer>
