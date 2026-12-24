@@ -189,12 +189,12 @@ function eliminateHoles(data, holeIndices, outerNode, dim) {
   for (let i = 0, len = holeIndices.length; i < len; i++) {
     const start = holeIndices[i] * dim;
     const end = i < len - 1 ? holeIndices[i + 1] * dim : data.length;
-    const list = (
+    const list2 = (
       /** @type {Node} */
       linkedList(data, start, end, dim, false)
     );
-    if (list === list.next) steiners.add(list);
-    queue.push(getLeftmost(list));
+    if (list2 === list2.next) steiners.add(list2);
+    queue.push(getLeftmost(list2));
   }
   queue.sort(compareXYSlope);
   buildBlockIndex(data.length / dim, holeIndices.length);
@@ -694,6 +694,90 @@ function stepState(p, u2, ease2 = (x) => x) {
   };
 }
 
+// src/instructions.ts
+var FLAT_INSTRUCTION = 'Cut out the pattern, crease every fold line and lay it printed side down. Each fold below goes "in", toward the unprinted side that becomes the inside, unless it says "back".';
+function nameInSentence(label) {
+  const l = /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+  return /^(the|a|an)\s/i.test(l) || /\d$/.test(l) ? l : `the ${l}`;
+}
+var plural = (w) => /(s|x|ch|sh)$/.test(w) ? `${w}es` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`;
+var NUMBERS = ["", "", "two", "three", "four", "five", "six", "seven", "eight"];
+function groupNames(labels) {
+  const counts2 = /* @__PURE__ */ new Map();
+  for (const l of labels) counts2.set(l, (counts2.get(l) ?? 0) + 1);
+  return list([...counts2].map(([l, c]) => {
+    if (c === 1) return nameInSentence(l);
+    const base = nameInSentence(l).replace(/^the /, "");
+    const m = /^(.*?)(\s*\(.*\))?$/.exec(base);
+    return `the ${NUMBERS[c] ?? c} ${plural(m[1])}${m[2] ?? ""}`;
+  }));
+}
+var list = (xs) => xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+function foldPhrase(angle) {
+  const a = Math.abs(angle);
+  if (angle < 0) return a >= 179 ? "all the way back, printed sides together" : Math.abs(a - 90) < 0.5 ? "back to a right angle" : `back by ${Math.round(a)}\xB0`;
+  if (a >= 179) return "all the way in, flat against the panel it folds from";
+  if (Math.abs(a - 90) < 0.5) return "in to a right angle";
+  return `in by ${Math.round(a)}\xB0`;
+}
+function stepGuide(p) {
+  const byId = new Map(p.panels.map((x) => [x.id, x]));
+  const pieceById = new Map(p.pieces.map((x) => [x.id, x]));
+  const chain = (id) => {
+    const out = [];
+    let cur2 = byId.get(id);
+    while (cur2) {
+      out.push(cur2);
+      cur2 = cur2.parent ? byId.get(cur2.parent) : void 0;
+    }
+    return out;
+  };
+  const meetStep = (a, b) => {
+    const ca = chain(a), cb = chain(b);
+    const ids = new Set(cb.map((x) => x.id));
+    const lca = ca.find((x) => ids.has(x.id));
+    const upTo = (c) => lca ? c.slice(0, c.findIndex((x) => x.id === lca.id)) : c;
+    let s = 0;
+    for (const x of [...upTo(ca), ...upTo(cb)]) if (x.parent) s = Math.max(s, x.step ?? 1);
+    if (!lca) for (const pc of [byId.get(a)?.piece, byId.get(b)?.piece]) {
+      const piece = pc ? pieceById.get(pc) : void 0;
+      if (piece?.pose) s = Math.max(s, piece.poseStep ?? p.steps.length);
+    }
+    return s;
+  };
+  const glueAt = /* @__PURE__ */ new Map();
+  for (const g of p.glue) {
+    const flap = byId.get(g.flap), target2 = byId.get(g.target);
+    if (!flap || !target2) continue;
+    const s = Math.max(1, meetStep(g.flap, g.target));
+    const side = (flap.layer ?? 0) > (target2.layer ?? 0) ? "the inside of " : (flap.layer ?? 0) < (target2.layer ?? 0) ? "the outside of " : "";
+    const k = `${flap.label}|${side}`;
+    const m = glueAt.get(s) ?? /* @__PURE__ */ new Map();
+    const e = m.get(k) ?? { flaps: [], targets: [] };
+    e.flaps.push(flap.label);
+    if (!e.targets.includes(target2.label)) e.targets.push(target2.label);
+    m.set(k, e);
+    glueAt.set(s, m);
+  }
+  const glueLines = (n) => [...glueAt.get(n)?.entries() ?? []].map(([k, e]) => {
+    const side = k.split("|")[1];
+    return `Glue ${groupNames(e.flaps)} to ${side}${list(e.targets.map(nameInSentence))}.`;
+  });
+  return p.steps.map((st) => {
+    const moving = p.panels.filter((x) => x.parent && (x.step ?? 1) === st.n);
+    const groups = /* @__PURE__ */ new Map();
+    for (const x of moving) {
+      const k = foldPhrase(x.angle ?? 0);
+      groups.set(k, [...groups.get(k) ?? [], x]);
+    }
+    const actions = [];
+    for (const [phrase, xs] of groups) actions.push(`Fold ${groupNames(xs.map((x) => x.label))} ${phrase}.`);
+    actions.push(...glueLines(st.n));
+    const pieces = p.pieces.filter((x) => x.pose && (x.poseStep ?? p.steps.length) === st.n);
+    return { n: st.n, title: st.label, actions, moving: moving.map((x) => x.id), pieces: pieces.map((x) => x.id) };
+  });
+}
+
 // viewer/main.ts
 var DATA = window.__FOLD__;
 var P = DATA.pattern;
@@ -769,6 +853,8 @@ sun.shadow.normalBias = 0.6;
 scene.add(sun, sun.target);
 var rim = new THREE.DirectionalLight(16773600, 0.6);
 scene.add(rim);
+var fill = new THREE.DirectionalLight(16775923, 0);
+scene.add(fill, fill.target);
 var ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
@@ -776,6 +862,15 @@ scene.add(ground);
 var matOut = new THREE.MeshStandardMaterial({ color: 16777215, map: fiberTexture(fin.out, fin.grain), roughness: fin.rough, metalness: 0 });
 var matIn = new THREE.MeshStandardMaterial({ color: 16777215, map: fiberTexture(fin.inn, fin.grain * 0.9), roughness: 0.95, metalness: 0 });
 var matEdge = new THREE.MeshStandardMaterial({ color: fin.edge, roughness: 0.95, metalness: 0 });
+var FOLD_BLUE = 1742031;
+var hi = (m, base) => {
+  const c = m.clone();
+  c.emissive = new THREE.Color(base);
+  c.emissiveIntensity = P.material.finish === "black" ? 0.12 : 0.16;
+  return c;
+};
+var HI = [hi(matOut, fin.out), hi(matIn, fin.inn), matEdge];
+var NORMAL = [matOut, matIn, matEdge];
 function slab(panel) {
   const o = panel.outline;
   const z0 = -(panel.layer ?? 0) * (T * 1.02);
@@ -829,6 +924,8 @@ var creaseLines = [];
 var outlines = /* @__PURE__ */ new Map();
 var edgeLineMat = new THREE.LineBasicMaterial({ color: 3811866, transparent: true, opacity: P.material.finish === "black" ? 0.5 : 0.16 });
 var creaseMat = new THREE.LineBasicMaterial({ color: 5981746, transparent: true, opacity: 0.35 });
+var edgeHiMat = new THREE.LineBasicMaterial({ color: FOLD_BLUE, transparent: true, opacity: 0.75 });
+var highlighted = /* @__PURE__ */ new Set();
 for (const panel of P.panels) {
   const mesh = new THREE.Mesh(slab(panel), [matOut, matIn, matEdge]);
   mesh.castShadow = true;
@@ -890,7 +987,14 @@ function pose(u2) {
     line.matrix.copy(parent ? parent.matrix : meshes.get(panel.id).matrix);
     line.matrixWorldNeedsUpdate = true;
     const k = Math.min(1, u2 - ((panel.step ?? 1) - 1));
-    line.material.opacity = 0.4 - 0.26 * Math.max(0, Math.min(1, k));
+    const mat = line.material;
+    if (highlighted.has(panel.id)) {
+      mat.color.setHex(FOLD_BLUE);
+      mat.opacity = 1;
+    } else {
+      mat.color.setHex(5981746);
+      mat.opacity = 0.4 - 0.26 * Math.max(0, Math.min(1, k));
+    }
   }
   return box;
 }
@@ -909,13 +1013,23 @@ function frontDir() {
 var FRONT = frontDir();
 var SIDE = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), FRONT).normalize();
 var VIEW_DIR = FRONT.clone().multiplyScalar(1).add(SIDE.clone().multiplyScalar(-0.62)).add(new THREE.Vector3(0, 0.78, 0)).normalize();
+var insets = { top: 150, bottom: 150 };
+function measureInsets() {
+  const H = host.clientHeight;
+  const head = document.querySelector("header")?.getBoundingClientRect();
+  const tr = document.querySelector(".top-right")?.getBoundingClientRect();
+  const panel = document.getElementById(document.body.classList.contains("mode-steps") ? "guide" : "dock-el")?.getBoundingClientRect() ?? document.querySelector(".dock")?.getBoundingClientRect();
+  insets.top = Math.max(head?.bottom ?? 0, tr?.bottom ?? 0) + 8;
+  insets.bottom = panel && panel.height ? H - panel.top + 8 : 120;
+  camera.setViewOffset(host.clientWidth, H, 0, (insets.bottom - insets.top) / 2, host.clientWidth, H);
+}
 var fitDistance = (box, dir = VIEW_DIR) => {
   const c = box.getCenter(new THREE.Vector3());
   const f = dir.clone().normalize();
   const r2 = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), f).normalize();
   const up = new THREE.Vector3().crossVectors(f, r2);
   const H = host.clientHeight;
-  const usable = Math.max(0.4, (H - 300) / H);
+  const usable = Math.max(0.35, (H - insets.top - insets.bottom - 40) / H);
   const tanV = Math.tan(camera.fov * Math.PI / 180 / 2) * usable;
   const tanH = Math.tan(camera.fov * Math.PI / 180 / 2) * camera.aspect * 0.82;
   let d = 1;
@@ -926,6 +1040,7 @@ var fitDistance = (box, dir = VIEW_DIR) => {
   return d * 1.04;
 };
 var target = new THREE.Vector3();
+var viewDir = VIEW_DIR.clone();
 var desiredTarget = new THREE.Vector3();
 var desiredDist = 0;
 var userMoved = false;
@@ -948,6 +1063,7 @@ function placeLights(box) {
   ground.scale.set(r2 * 12, r2 * 12, 1);
   ground.position.set(c.x, 0, c.z);
 }
+measureInsets();
 var both = flatBox.clone().union(finalBox);
 placeLights(both);
 {
@@ -994,6 +1110,17 @@ $("to-folded").addEventListener("click", () => {
   u = STEPS;
 });
 window.addEventListener("keydown", (e) => {
+  if (mode === "steps") {
+    if (e.code === "ArrowRight" || e.code === "Space" || e.code === "Enter") {
+      e.preventDefault();
+      goStep(cur + 1);
+    }
+    if (e.code === "ArrowLeft") {
+      e.preventDefault();
+      goStep(cur - 1);
+    }
+    return;
+  }
   if (e.code === "Space") {
     e.preventDefault();
     setPlaying(!playing);
@@ -1007,6 +1134,114 @@ window.addEventListener("keydown", (e) => {
     u = Math.max(0, Math.ceil(u - 1e-6) - 1);
   }
 });
+var GUIDE = stepGuide(P);
+var mode = "play";
+var cur = 0;
+var anim = null;
+var gCount = $("g-count");
+var gTitle = $("g-title");
+var gActions = $("g-actions");
+var gDots = $("g-dots");
+var gPrev = $("g-prev");
+var gNext = $("g-next");
+for (let i = 0; i <= STEPS; i++) {
+  const b = document.createElement("button");
+  b.setAttribute("aria-label", i === 0 ? "Start" : `Step ${i}`);
+  b.addEventListener("click", () => goStep(i, true));
+  gDots.appendChild(b);
+}
+function setHighlight(ids) {
+  highlighted = new Set(ids);
+  for (const panel of P.panels) {
+    const on = highlighted.has(panel.id);
+    meshes.get(panel.id).material = on ? HI : NORMAL;
+    outlines.get(panel.id).material = on ? edgeHiMat : edgeLineMat;
+  }
+}
+function renderGuide() {
+  const g = cur > 0 ? GUIDE[cur - 1] : null;
+  gCount.textContent = cur === 0 ? `Before you start \xB7 ${STEPS} steps` : `Step ${cur} of ${STEPS}`;
+  gTitle.textContent = g ? g.title : "Cut it out";
+  gActions.replaceChildren(...(g ? g.actions : [FLAT_INSTRUCTION]).map((a) => {
+    const li = document.createElement("li");
+    li.textContent = a;
+    return li;
+  }));
+  [...gDots.children].forEach((d, i) => {
+    d.classList.toggle("done", i < cur);
+    d.classList.toggle("now", i === cur);
+  });
+  gPrev.disabled = cur === 0;
+  gNext.disabled = cur === STEPS;
+  gNext.textContent = cur === 0 ? "Start" : cur === STEPS ? "Done" : "Next";
+  measureInsets();
+}
+function goStep(n, replay = false) {
+  n = Math.max(0, Math.min(STEPS, n));
+  if (n === cur && !replay) return;
+  const forward = n === cur + 1 || n === cur && n > 0;
+  cur = n;
+  const end = n;
+  if (forward && n > 0) anim = { u0: n - 1, u1: end, t0: performance.now(), dur: 1150 };
+  else {
+    anim = null;
+    u = end;
+  }
+  setHighlight(n > 0 ? [...GUIDE[n - 1].moving, ...P.panels.filter((x) => GUIDE[n - 1].pieces.includes(x.piece)).map((x) => x.id)] : []);
+  aimAt(n);
+  userMoved = false;
+  renderGuide();
+}
+function aimAt(n) {
+  viewDir.copy(VIEW_DIR);
+  if (n === 0 || !highlighted.size) return;
+  const box = pose(n);
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  const m = new THREE.Vector3();
+  let k = 0;
+  for (const id of highlighted) {
+    const mesh = meshes.get(id);
+    mesh.geometry.computeBoundingSphere();
+    m.add(mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrix));
+    k++;
+  }
+  m.divideScalar(k).sub(c);
+  const h = new THREE.Vector3(m.x, 0, m.z);
+  if (h.length() < size * 0.12) return;
+  h.normalize();
+  const base = new THREE.Vector3(VIEW_DIR.x, 0, VIEW_DIR.z).normalize();
+  const dir = base.multiplyScalar(0.45).add(h.multiplyScalar(0.9)).normalize();
+  dir.y = m.y > size * 0.15 ? 0.95 : 0.62;
+  viewDir.copy(dir.normalize());
+  pose(u);
+}
+function setMode(m) {
+  mode = m;
+  document.body.classList.toggle("mode-steps", m === "steps");
+  $("mode-play").classList.toggle("on", m === "play");
+  $("mode-steps").classList.toggle("on", m === "steps");
+  $("mode-play").setAttribute("aria-pressed", String(m === "play"));
+  $("mode-steps").setAttribute("aria-pressed", String(m === "steps"));
+  setPlaying(false);
+  if (m === "steps") {
+    cur = Math.max(0, Math.min(STEPS, Math.round(u)));
+    anim = null;
+    u = cur;
+    setHighlight(cur > 0 ? GUIDE[cur - 1].moving : []);
+    aimAt(cur);
+    renderGuide();
+  } else {
+    setHighlight([]);
+    viewDir.copy(VIEW_DIR);
+  }
+  measureInsets();
+}
+$("mode-play").addEventListener("click", () => setMode("play"));
+$("mode-steps").addEventListener("click", () => setMode("steps"));
+gPrev.addEventListener("click", () => goStep(cur - 1));
+gNext.addEventListener("click", () => goStep(cur + 1));
+$("g-replay").addEventListener("click", () => goStep(cur, true));
 function updateUi() {
   scrub.value = String(u);
   scrub.style.setProperty("--p", `${u / STEPS * 100}%`);
@@ -1018,22 +1253,30 @@ function updateUi() {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1e3);
   last = now;
-  if (playing && now > holdUntil) {
+  if (mode === "play" && playing && now > holdUntil) {
     u = Math.min(STEPS, u + dt * SPEED);
     if (u >= STEPS) setPlaying(false);
+  }
+  if (mode === "steps" && anim) {
+    const k = Math.min(1, (now - anim.t0) / anim.dur);
+    u = anim.u0 + (anim.u1 - anim.u0) * k;
+    if (k >= 1) anim = null;
   }
   const box = pose(u);
   if (!userMoved) {
     desiredTarget = box.getCenter(new THREE.Vector3());
-    desiredDist = fitDistance(box);
+    desiredDist = fitDistance(box, viewDir);
     const k = 1 - Math.pow(15e-4, dt);
     target.lerp(desiredTarget, k);
     const curDir = camera.position.clone().sub(controls.target).normalize();
     const curDist = camera.position.distanceTo(controls.target);
     const dist = curDist + (desiredDist - curDist) * k;
     controls.target.copy(target);
-    camera.position.copy(target).add(curDir.lerp(VIEW_DIR, k * 0.5).normalize().multiplyScalar(dist));
+    camera.position.copy(target).add(curDir.lerp(viewDir, k * 0.5).normalize().multiplyScalar(dist));
   }
+  fill.intensity += ((mode === "steps" ? 0.85 : 0) - fill.intensity) * Math.min(1, dt * 6);
+  fill.position.copy(camera.position);
+  fill.target.position.copy(controls.target);
   controls.update();
   updateUi();
   renderer.render(scene, camera);
@@ -1042,6 +1285,7 @@ function frame(now) {
 function resize() {
   renderer.setSize(host.clientWidth, host.clientHeight);
   camera.aspect = host.clientWidth / host.clientHeight;
+  measureInsets();
   camera.updateProjectionMatrix();
 }
 window.addEventListener("resize", resize);
@@ -1089,8 +1333,22 @@ window.__snapCamera = () => {
   const box = pose(u);
   target.copy(box.getCenter(new THREE.Vector3()));
   controls.target.copy(target);
-  camera.position.copy(target).add(VIEW_DIR.clone().multiplyScalar(fitDistance(box)));
+  camera.position.copy(target).add(viewDir.clone().multiplyScalar(fitDistance(box, viewDir)));
 };
 if (params.has("u")) window.__snapCamera();
+window.__goStep = (n) => {
+  if (mode !== "steps") setMode("steps");
+  goStep(n, true);
+  anim = null;
+  u = n;
+};
 requestAnimationFrame(frame);
-if (!params.has("u") && !params.has("still")) setTimeout(() => setPlaying(true), 900);
+if (params.get("mode") === "steps") {
+  setMode("steps");
+  if (params.has("step")) {
+    const n = Math.max(0, Math.min(STEPS, Math.round(Number(params.get("step")))));
+    goStep(n, true);
+    anim = null;
+    u = n;
+  }
+} else if (!params.has("u") && !params.has("still")) setTimeout(() => setPlaying(true), 900);

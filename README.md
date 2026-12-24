@@ -37,9 +37,13 @@ RESULT: NOT READY. 2 problems found. Fix them and check again.
   every side that should be closed is closed, and the layout fits the sheet.
 - **Exports**: printable SVG dieline (cut, fold, glue, labels, legend), Cricut / Silhouette SVG,
   laser SVG (red cut, blue score), DXF R12 for LightBurn / CAD, the pattern as JSON.
-- **3D fold preview**: one self-contained HTML file. The box folds step by step with the
-  assembly instructions, then you can orbit it, scrub the timeline, see the checks and download
-  the cut files.
+- **Your own shapes**: when no template fits, describe the net panel by panel ("a 30 mm wall on
+  the bottom edge of the base, folded at 90°") and the engine computes the outlines, folds it and
+  checks it the same way, down to which edges almost meet and by how much. Made for AI agents.
+- **3D fold preview**: one self-contained HTML file. The box folds itself, or goes one step at a
+  time: the model holds still, the panels that fold are outlined in blue, the camera turns toward
+  them and each step says what to do ("Fold the two dust flaps in to a right angle"). Orbit it,
+  see the checks and download the cut files.
 - **MCP server** for Claude and any MCP client, a **CLI**, a **TypeScript library**, and a
   **Claude Code plugin** with a skill that teaches the whole workflow.
 
@@ -153,6 +157,7 @@ Tools:
 |---|---|
 | `list_box_templates` | Box families, when to use each, every parameter with unit, default and range |
 | `make_box` | Build a template with sizes, check it, return the report, the files and the preview |
+| `design_pattern` | Build, fold and check a net the model designed itself (panels by size and edge), return the report, the step-by-step guide, the files and the preview |
 | `check_pattern` | Fold and check any pattern JSON, including ones the model wrote or edited |
 | `export_pattern` | SVG, Cricut, laser, DXF, JSON and the 3D preview for a pattern |
 | `list_popup_parts` | How to describe a pop-up card: elements, fields, shapes, rules and example cards |
@@ -168,6 +173,8 @@ npm install && npm run build
 node dist/cli.js list
 node dist/cli.js make telescope --length 120 --width 120 --height 60 --finish black --sheet A3
 node dist/cli.js check my-pattern.json
+node dist/cli.js nets                      # how to describe your own box
+node dist/cli.js design my-net.json --sheet A4
 node dist/cli.js cards
 node dist/cli.js card old-town --sheet A4
 node dist/cli.js card my-card.json --formats svg,cricut,preview
@@ -190,6 +197,33 @@ import { makeCard, CARD_PRESETS, toCardPreviewHtml } from "fold-engine";
 const { pattern: card, report: cardReport } = makeCard(CARD_PRESETS.castle.spec);
 writeFileSync("castle.html", toCardPreviewHtml(card, cardReport));
 ```
+
+## Your own nets
+
+A net describes a box the way you would draw it: one panel lies flat, every other panel folds on
+an edge of another one. Edges are named as they lie on the flat sheet (`top`, `bottom`, `left`,
+`right`), so the AI never computes a coordinate.
+
+```jsonc
+{
+  "name": "Tray 80 x 60 x 30 mm", "size": [80, 60, 30], "closedSides": 5,
+  "panels": [
+    { "id": "base", "width": 80, "height": 60 },
+    { "id": "front", "on": "base", "edge": "bottom", "height": 30 },
+    { "id": "lf", "label": "Corner flap", "on": "left", "edge": "bottom", "height": 14,
+      "insetEnd": 0.6, "taperEnd": 4, "glueTo": "front" }
+    // ...
+  ],
+  "steps": [{ "say": "Fold the corner flaps in", "folds": ["lf", "lb", "rf", "rb"] }, ...]
+}
+```
+
+Panels can be rectangles, trapezoids (`taper`), rounded flaps (`round`), regular polygons
+(`sides`) or any outline (`points`). The result lists every problem in the net's own terms
+("front.left and left.right end up side by side 2.0 mm apart"), the edges left open and each
+panel's edge names. `node dist/cli.js nets` prints the full guide. Three fresh AI agents given
+only that guide designed a hexagonal gift box, a pen tray with sloped walls and a mailer box,
+each folding correctly in two or three rounds.
 
 ## Patterns
 

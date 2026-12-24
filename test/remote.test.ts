@@ -31,7 +31,18 @@ test("the hosted MCP server works over Streamable HTTP and its preview links ope
   try {
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 6);
+    assert.equal(tools.length, 7);
+    const { trayNet } = await import("./nets.ts");
+    const designed: any = await client.callTool({ name: "design_pattern", arguments: { net: trayNet } });
+    assert.match(designed.content[0].text, /RESULT: folds correctly/);
+    assert.match(designed.content[0].text, /Assembly, step by step/);
+    assert.match(designed.content[0].text, /mode=steps/);
+    const dl = designed.content.find((c: any) => c.type === "resource_link");
+    const dpage = await fetch(dl.uri + "&mode=steps");
+    assert.equal(dpage.status, 200);
+    assert.match(await dpage.text(), /id="guide"/);
+    const broken: any = await client.callTool({ name: "design_pattern", arguments: { net: { name: "x", panels: [{ id: "a", width: 10, height: 10 }, { id: "b", on: "a", edge: "up", height: 5 }] } } });
+    assert.match(broken.content[0].text, /CANNOT BE BUILT/);
     const made: any = await client.callTool({ name: "make_box", arguments: { template: "prism", params: { sides: 5 }, formats: ["svg", "dxf", "json", "preview"] } });
     assert.match(made.content[0].text, /RESULT: folds correctly/);
     const svg = made.content.find((c: any) => c.type === "resource" && c.resource.mimeType === "image/svg+xml");

@@ -1,9 +1,9 @@
 // Browser-safe part of fold-engine (bundled from ../src by scripts/bundle-engine.mjs).
-import { TEMPLATES, buildFromTemplate, ParamError, COMMON_PARAMS, validate, SHEETS, toSvg, toDxf, cutSegments, creases, reportText } from "./engine.bundle.js";
-import type { ParamSpec, Template, Report, Pattern } from "./engine.bundle.js";
+import { TEMPLATES, buildFromTemplate, ParamError, COMMON_PARAMS, validate, SHEETS, toSvg, toDxf, cutSegments, creases, reportText, stepGuide, FLAT_INSTRUCTION } from "./engine.bundle.js";
+import type { ParamSpec, Template, Report, Pattern, StepGuide } from "./engine.bundle.js";
 
-export { TEMPLATES, COMMON_PARAMS, SHEETS, toSvg, toDxf, cutSegments, creases, reportText };
-export type { ParamSpec, Template, Report, Pattern };
+export { TEMPLATES, COMMON_PARAMS, SHEETS, toSvg, toDxf, cutSegments, creases, reportText, stepGuide, FLAT_INSTRUCTION };
+export type { ParamSpec, Template, Report, Pattern, StepGuide };
 
 export type Values = Record<string, number | string>;
 

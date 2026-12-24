@@ -361,6 +361,29 @@ select { height: 36px; width: 100%; border: 1px solid var(--paper-edge); border-
 .problems p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; color: var(--mat-ink); }
 .problems p span { color: var(--mat-muted); }
 .problems .hl-note { font-size: 12.5px; color: #ffb3a6; }
+/* step by step */
+.ws-mode { position: absolute; top: 22px; right: 22px; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(232, 241, 235, 0.12); backdrop-filter: blur(10px); }
+.ws-mode button { border: 0; background: transparent; height: 30px; padding: 0 13px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--mat-muted); white-space: nowrap; }
+.ws-mode button:hover { color: var(--mat-ink); }
+.ws-mode button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.ws-head { padding-right: 260px; }
+.dock.guide { display: block; padding: 16px 18px 14px; width: min(560px, calc(100% - 32px)); }
+.guide .g-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; font-weight: 650; color: var(--muted); }
+.guide .g-replay { border: 0; background: transparent; padding: 2px 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.guide .g-replay:hover { color: var(--ink); }
+.guide .g-title { margin: 6px 0 4px; font-size: 18px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+.guide .g-actions { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; color: #34403a; min-height: 42px; }
+.guide .g-actions li + li { margin-top: 2px; }
+.guide .g-actions:empty { min-height: 0; }
+.guide .g-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.guide .g-dots { flex: 1; display: flex; gap: 4px; min-width: 0; margin-right: 6px; }
+.guide .g-dots button { flex: 1; min-width: 6px; height: 18px; border: 0; padding: 0; background: transparent; position: relative; }
+.guide .g-dots button::after { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 4px; background: #dcddd5; }
+.guide .g-dots button.done::after { background: #8b938e; }
+.guide .g-dots button.now::after { background: var(--fold); }
+.guide .g-back, .guide .g-next { height: 38px; padding: 0 16px; border-radius: 10px; font-size: 13.5px; font-weight: 650; border: 1px solid #d9dad2; background: #fff; }
+.guide .g-next { background: var(--ink); border-color: var(--ink); color: var(--paper); min-width: 80px; }
+.guide button:disabled { opacity: 0.4; cursor: default; }
 .recenter { position: absolute; right: 20px; top: 64px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--mat-line-strong); background: rgba(22, 58, 46, 0.6); color: var(--mat-ink); font-size: 12.5px; font-weight: 600; }
 
 .checks { list-style: none; margin: 0; padding: 0; }
@@ -464,6 +487,17 @@ details.more summary::-webkit-details-marker { display: none; }
   .dock .meta b { display: none; }
   .dock .meta span { font-size: 13px; }
   .seg button { padding: 6px 9px; font-size: 12.5px; }
+  .ws-mode { top: 10px; right: 10px; }
+  .ws-mode button { height: 28px; padding: 0 10px; font-size: 12.5px; }
+  .ws-head { padding-right: 200px; }
+  .ws-body:has(.ws-stage[data-mode="steps"]) { grid-template-rows: minmax(300px, 66%) auto minmax(0, 1fr); }
+  .dock.guide { padding: 10px 12px 8px; width: calc(100% - 20px); bottom: 10px; }
+  .guide .g-top { font-size: 12px; }
+  .guide .g-title { font-size: 15.5px; margin: 3px 0 2px; }
+  .guide .g-actions { font-size: 12.5px; line-height: 1.4; min-height: 0; }
+  .guide .g-foot { margin-top: 8px; }
+  .guide .g-back { display: none; }
+  .guide .g-next { height: 34px; }
   .stage-error { top: 84px; left: 14px; right: 14px; font-size: 13px; }
 }
 @media (max-width: 420px) {

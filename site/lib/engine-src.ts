@@ -12,6 +12,8 @@ export { transforms, stepState } from "../../src/fold.js";
 export type { Pattern, Panel } from "../../src/pattern.js";
 export type { Affine } from "../../src/geometry/vec.js";
 export { reportText } from "../../src/summary.js";
+export { stepGuide, FLAT_INSTRUCTION } from "../../src/instructions.js";
+export type { StepGuide } from "../../src/instructions.js";
 
 // Pop-up cards (browser-safe parts of ../../src/popup).
 export { buildCard, CardError, ROOFS, V_SHAPES, CARD_DEFAULTS } from "../../src/popup/build.js";

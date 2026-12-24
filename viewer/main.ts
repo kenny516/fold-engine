@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import earcut from "earcut";
 import { transforms, stepState } from "../src/fold.js";
+import { stepGuide, FLAT_INSTRUCTION } from "../src/instructions.js";
 import type { Pattern, Panel } from "../src/pattern.js";
 import type { Affine } from "../src/geometry/vec.js";
 
@@ -95,6 +96,9 @@ sun.shadow.normalBias = 0.6;
 scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0xfff1e0, 0.6);
 scene.add(rim);
+// soft light from the viewer, raised in step-by-step mode so the folding panels are never in shadow
+const fill = new THREE.DirectionalLight(0xfffaf3, 0);
+scene.add(fill, fill.target);
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16 }));
 ground.rotation.x = -Math.PI / 2;
@@ -105,6 +109,11 @@ scene.add(ground);
 const matOut = new THREE.MeshStandardMaterial({ color: 0xffffff, map: fiberTexture(fin.out, fin.grain), roughness: fin.rough, metalness: 0 });
 const matIn = new THREE.MeshStandardMaterial({ color: 0xffffff, map: fiberTexture(fin.inn, fin.grain * 0.9), roughness: 0.95, metalness: 0 });
 const matEdge = new THREE.MeshStandardMaterial({ color: fin.edge, roughness: 0.95, metalness: 0 });
+const FOLD_BLUE = 0x1a94cf;
+// the folding panels glow a touch lighter in their own colour; their outline and crease turn fold-line blue
+const hi = (m: THREE.MeshStandardMaterial, base: number) => { const c = m.clone(); c.emissive = new THREE.Color(base); c.emissiveIntensity = P.material.finish === "black" ? 0.12 : 0.16; return c; };
+const HI = [hi(matOut, fin.out), hi(matIn, fin.inn), matEdge];
+const NORMAL = [matOut, matIn, matEdge];
 
 /** Board slab for one panel: printed face at z = -layer*T, inside face T below it. UVs in sheet millimetres. */
 function slab(panel: Panel): THREE.BufferGeometry {
@@ -153,6 +162,8 @@ const creaseLines: { line: THREE.LineSegments; panel: Panel }[] = [];
 const outlines = new Map<string, THREE.Line>();
 const edgeLineMat = new THREE.LineBasicMaterial({ color: 0x3a2a1a, transparent: true, opacity: P.material.finish === "black" ? 0.5 : 0.16 });
 const creaseMat = new THREE.LineBasicMaterial({ color: 0x5b4632, transparent: true, opacity: 0.35 });
+const edgeHiMat = new THREE.LineBasicMaterial({ color: FOLD_BLUE, transparent: true, opacity: 0.75 });
+let highlighted = new Set<string>();
 for (const panel of P.panels) {
   const mesh = new THREE.Mesh(slab(panel), [matOut, matIn, matEdge]);
   mesh.castShadow = true;
@@ -216,7 +227,9 @@ function pose(u: number): THREE.Box3 {
     line.matrix.copy(parent ? parent.matrix : meshes.get(panel.id)!.matrix);
     line.matrixWorldNeedsUpdate = true;
     const k = Math.min(1, u - ((panel.step ?? 1) - 1));
-    (line.material as THREE.LineBasicMaterial).opacity = 0.4 - 0.26 * Math.max(0, Math.min(1, k));
+    const mat = line.material as THREE.LineBasicMaterial;
+    if (highlighted.has(panel.id)) { mat.color.setHex(FOLD_BLUE); mat.opacity = 1; }
+    else { mat.color.setHex(0x5b4632); mat.opacity = 0.4 - 0.26 * Math.max(0, Math.min(1, k)); }
   }
   return box;
 }
@@ -239,13 +252,25 @@ const SIDE = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), FRONT)
 const VIEW_DIR = FRONT.clone().multiplyScalar(1).add(SIDE.clone().multiplyScalar(-0.62)).add(new THREE.Vector3(0, 0.78, 0)).normalize();
 
 /** Smallest camera distance along `dir` that shows every corner of the box between the header and the dock. */
+/** Screen space taken by the title above and the controls below, px. The model is framed between them. */
+const insets = { top: 150, bottom: 150 };
+function measureInsets() {
+  const H = host.clientHeight;
+  const head = document.querySelector("header")?.getBoundingClientRect();
+  const tr = document.querySelector(".top-right")?.getBoundingClientRect();
+  const panel = document.getElementById(document.body.classList.contains("mode-steps") ? "guide" : "dock-el")?.getBoundingClientRect()
+    ?? document.querySelector(".dock")?.getBoundingClientRect();
+  insets.top = Math.max(head?.bottom ?? 0, tr?.bottom ?? 0) + 8;
+  insets.bottom = panel && panel.height ? H - panel.top + 8 : 120;
+  camera.setViewOffset(host.clientWidth, H, 0, (insets.bottom - insets.top) / 2, host.clientWidth, H);
+}
 const fitDistance = (box: THREE.Box3, dir: THREE.Vector3 = VIEW_DIR) => {
   const c = box.getCenter(new THREE.Vector3());
   const f = dir.clone().normalize();
   const r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), f).normalize();
   const up = new THREE.Vector3().crossVectors(f, r);
   const H = host.clientHeight;
-  const usable = Math.max(0.4, (H - 300) / H);
+  const usable = Math.max(0.35, (H - insets.top - insets.bottom - 40) / H);
   const tanV = Math.tan(((camera.fov * Math.PI) / 180) / 2) * usable;
   const tanH = Math.tan(((camera.fov * Math.PI) / 180) / 2) * camera.aspect * 0.82;
   let d = 1;
@@ -256,6 +281,8 @@ const fitDistance = (box: THREE.Box3, dir: THREE.Vector3 = VIEW_DIR) => {
   return d * 1.04;
 };
 const target = new THREE.Vector3();
+/** Direction the camera settles on: the default three-quarter view, or turned toward what folds in the current step. */
+const viewDir = VIEW_DIR.clone();
 let desiredTarget = new THREE.Vector3();
 let desiredDist = 0;
 let userMoved = false;
@@ -275,6 +302,7 @@ function placeLights(box: THREE.Box3) {
   ground.scale.set(r * 12, r * 12, 1);
   ground.position.set(c.x, 0, c.z);
 }
+measureInsets();
 const both = flatBox.clone().union(finalBox);
 placeLights(both);
 {
@@ -315,10 +343,112 @@ scrub.addEventListener("input", () => { setPlaying(false); u = Number(scrub.valu
 $("to-flat").addEventListener("click", () => { setPlaying(false); u = 0; });
 $("to-folded").addEventListener("click", () => { setPlaying(false); u = STEPS; });
 window.addEventListener("keydown", (e) => {
+  if (mode === "steps") {
+    if (e.code === "ArrowRight" || e.code === "Space" || e.code === "Enter") { e.preventDefault(); goStep(cur + 1); }
+    if (e.code === "ArrowLeft") { e.preventDefault(); goStep(cur - 1); }
+    return;
+  }
   if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
   if (e.code === "ArrowRight") { setPlaying(false); u = Math.min(STEPS, Math.floor(u + 1e-6) + 1); }
   if (e.code === "ArrowLeft") { setPlaying(false); u = Math.max(0, Math.ceil(u - 1e-6) - 1); }
 });
+
+// ---------- step by step ----------
+const GUIDE = stepGuide(P);
+let mode: "play" | "steps" = "play";
+let cur = 0;
+/** Current step animation: from u0 to u1, started at t0 (ms). The model holds still once it arrives. */
+let anim: { u0: number; u1: number; t0: number; dur: number } | null = null;
+const gCount = $("g-count"), gTitle = $("g-title"), gActions = $("g-actions"), gDots = $("g-dots");
+const gPrev = $("g-prev") as HTMLButtonElement, gNext = $("g-next") as HTMLButtonElement;
+for (let i = 0; i <= STEPS; i++) {
+  const b = document.createElement("button");
+  b.setAttribute("aria-label", i === 0 ? "Start" : `Step ${i}`);
+  b.addEventListener("click", () => goStep(i, true));
+  gDots.appendChild(b);
+}
+function setHighlight(ids: string[]) {
+  highlighted = new Set(ids);
+  for (const panel of P.panels) {
+    const on = highlighted.has(panel.id);
+    meshes.get(panel.id)!.material = on ? HI : NORMAL;
+    outlines.get(panel.id)!.material = on ? edgeHiMat : edgeLineMat;
+  }
+}
+function renderGuide() {
+  const g = cur > 0 ? GUIDE[cur - 1] : null;
+  gCount.textContent = cur === 0 ? `Before you start · ${STEPS} steps` : `Step ${cur} of ${STEPS}`;
+  gTitle.textContent = g ? g.title : "Cut it out";
+  gActions.replaceChildren(...(g ? g.actions : [FLAT_INSTRUCTION]).map((a) => { const li = document.createElement("li"); li.textContent = a; return li; }));
+  [...gDots.children].forEach((d, i) => { d.classList.toggle("done", i < cur); d.classList.toggle("now", i === cur); });
+  gPrev.disabled = cur === 0;
+  gNext.disabled = cur === STEPS;
+  gNext.textContent = cur === 0 ? "Start" : cur === STEPS ? "Done" : "Next";
+  measureInsets();
+}
+/** Go to step n: the step's folds play once, then the model holds still. Going back jumps. Clicking the current step replays it. */
+function goStep(n: number, replay = false) {
+  n = Math.max(0, Math.min(STEPS, n));
+  if (n === cur && !replay) return;
+  const forward = n === cur + 1 || (n === cur && n > 0);
+  cur = n;
+  const end = n;
+  if (forward && n > 0) anim = { u0: n - 1, u1: end, t0: performance.now(), dur: 1150 };
+  else { anim = null; u = end; }
+  setHighlight(n > 0 ? [...GUIDE[n - 1].moving, ...P.panels.filter((x) => GUIDE[n - 1].pieces.includes(x.piece)).map((x) => x.id)] : []);
+  aimAt(n);
+  userMoved = false;
+  renderGuide();
+}
+/** Turn the camera toward the panels that fold in step n (seen where they end up), so a fold under or behind the box is not hidden. */
+function aimAt(n: number) {
+  viewDir.copy(VIEW_DIR);
+  if (n === 0 || !highlighted.size) return;
+  const box = pose(n);
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  const m = new THREE.Vector3();
+  let k = 0;
+  for (const id of highlighted) {
+    const mesh = meshes.get(id)!;
+    mesh.geometry.computeBoundingSphere();
+    m.add(mesh.geometry.boundingSphere!.center.clone().applyMatrix4(mesh.matrix));
+    k++;
+  }
+  m.divideScalar(k).sub(c);
+  const h = new THREE.Vector3(m.x, 0, m.z);
+  if (h.length() < size * 0.12) return;
+  h.normalize();
+  const base = new THREE.Vector3(VIEW_DIR.x, 0, VIEW_DIR.z).normalize();
+  const dir = base.multiplyScalar(0.45).add(h.multiplyScalar(0.9)).normalize();
+  dir.y = m.y > size * 0.15 ? 0.95 : 0.62;
+  viewDir.copy(dir.normalize());
+  pose(u);
+}
+function setMode(m: "play" | "steps") {
+  mode = m;
+  document.body.classList.toggle("mode-steps", m === "steps");
+  $("mode-play").classList.toggle("on", m === "play");
+  $("mode-steps").classList.toggle("on", m === "steps");
+  $("mode-play").setAttribute("aria-pressed", String(m === "play"));
+  $("mode-steps").setAttribute("aria-pressed", String(m === "steps"));
+  setPlaying(false);
+  if (m === "steps") {
+    // start from the step nearest to where the animation was
+    cur = Math.max(0, Math.min(STEPS, Math.round(u)));
+    anim = null;
+    u = cur;
+    setHighlight(cur > 0 ? GUIDE[cur - 1].moving : []);
+    aimAt(cur);
+    renderGuide();
+  } else { setHighlight([]); viewDir.copy(VIEW_DIR); }
+  measureInsets();
+}
+$("mode-play").addEventListener("click", () => setMode("play"));
+$("mode-steps").addEventListener("click", () => setMode("steps"));
+gPrev.addEventListener("click", () => goStep(cur - 1));
+gNext.addEventListener("click", () => goStep(cur + 1));
+$("g-replay").addEventListener("click", () => goStep(cur, true));
 
 function updateUi() {
   scrub.value = String(u);
@@ -332,22 +462,30 @@ function updateUi() {
 function frame(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (playing && now > holdUntil) {
+  if (mode === "play" && playing && now > holdUntil) {
     u = Math.min(STEPS, u + dt * SPEED);
     if (u >= STEPS) setPlaying(false);
+  }
+  if (mode === "steps" && anim) {
+    const k = Math.min(1, (now - anim.t0) / anim.dur);
+    u = anim.u0 + (anim.u1 - anim.u0) * k;
+    if (k >= 1) anim = null;
   }
   const box = pose(u);
   if (!userMoved) {
     desiredTarget = box.getCenter(new THREE.Vector3());
-    desiredDist = fitDistance(box);
+    desiredDist = fitDistance(box, viewDir);
     const k = 1 - Math.pow(0.0015, dt);
     target.lerp(desiredTarget, k);
     const curDir = camera.position.clone().sub(controls.target).normalize();
     const curDist = camera.position.distanceTo(controls.target);
     const dist = curDist + (desiredDist - curDist) * k;
     controls.target.copy(target);
-    camera.position.copy(target).add(curDir.lerp(VIEW_DIR, k * 0.5).normalize().multiplyScalar(dist));
+    camera.position.copy(target).add(curDir.lerp(viewDir, k * 0.5).normalize().multiplyScalar(dist));
   }
+  fill.intensity += ((mode === "steps" ? 0.85 : 0) - fill.intensity) * Math.min(1, dt * 6);
+  fill.position.copy(camera.position);
+  fill.target.position.copy(controls.target);
   controls.update();
   updateUi();
   renderer.render(scene, camera);
@@ -357,6 +495,7 @@ function frame(now: number) {
 function resize() {
   renderer.setSize(host.clientWidth, host.clientHeight);
   camera.aspect = host.clientWidth / host.clientHeight;
+  measureInsets();
   camera.updateProjectionMatrix();
 }
 window.addEventListener("resize", resize);
@@ -404,8 +543,12 @@ if (params.has("checks")) document.body.classList.add("show-checks");
   const box = pose(u);
   target.copy(box.getCenter(new THREE.Vector3()));
   controls.target.copy(target);
-  camera.position.copy(target).add(VIEW_DIR.clone().multiplyScalar(fitDistance(box)));
+  camera.position.copy(target).add(viewDir.clone().multiplyScalar(fitDistance(box, viewDir)));
 };
 if (params.has("u")) (window as any).__snapCamera();
+(window as any).__goStep = (n: number) => { if (mode !== "steps") setMode("steps"); goStep(n, true); anim = null; u = n; };
 requestAnimationFrame(frame);
-if (!params.has("u") && !params.has("still")) setTimeout(() => setPlaying(true), 900);
+if (params.get("mode") === "steps") {
+  setMode("steps");
+  if (params.has("step")) { const n = Math.max(0, Math.min(STEPS, Math.round(Number(params.get("step"))))); goStep(n, true); anim = null; u = n; }
+} else if (!params.has("u") && !params.has("still")) setTimeout(() => setPlaying(true), 900);

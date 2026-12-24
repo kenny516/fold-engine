@@ -1,6 +1,6 @@
 {
   "name": "fold-engine",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Give AI a real paper engineer: box dielines and pop-up cards checked by folding them in 3D, SVG/DXF export for cutting machines and an animated 3D preview. Library, CLI and MCP server.",
   "license": "MIT",
   "author": "kenny516 (https://github.com/kenny516)",

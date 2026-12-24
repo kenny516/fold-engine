@@ -6,6 +6,8 @@ import { writePattern, loadPattern, ALL_FORMATS, Format } from "./files.js";
 import { reportText } from "./summary.js";
 import { makeCard, writeCard, cardReportText, CARD_PRESETS, CARD_GUIDE, CardError } from "./popup/index.js";
 import { readFileSync } from "node:fs";
+import { designNet } from "./design.js";
+import { NET_GUIDE } from "./net-guide.js";
 
 const HELP = `fold-engine — parametric box dielines that are checked by folding them in 3D
 
@@ -14,6 +16,8 @@ Usage
   fold-engine make <template> [--param value]    Build, check and export a box
   fold-engine check <pattern.json>               Check a pattern file
   fold-engine export <pattern.json>              Write all files for a pattern file
+  fold-engine nets                               How to describe your own box (a net), with an example
+  fold-engine design <net.json>                  Build, fold, check and export your own net
   fold-engine cards                              How to describe a pop-up card, with examples
   fold-engine card <card.json | example>         Build, check and export a pop-up card
 
@@ -44,7 +48,7 @@ function parse(argv: string[]) {
 }
 
 const { pos, opt } = parse(process.argv.slice(2));
-const OPTS = new Set(["out", "sheet", "formats", "json", "name"]);
+const OPTS = new Set(["out", "sheet", "formats", "json", "name", "force"]);
 const sheet = opt.sheet ? (/^\d+(\.\d+)?x\d+(\.\d+)?$/i.test(opt.sheet) ? (opt.sheet.toLowerCase().split("x").map(Number) as [number, number]) : opt.sheet) : undefined;
 const formats = opt.formats ? (opt.formats.split(",") as Format[]) : undefined;
 if (formats?.some((f) => !ALL_FORMATS.includes(f))) { console.error(`Unknown format. Use: ${ALL_FORMATS.join(", ")}`); process.exit(2); }
@@ -76,6 +80,19 @@ try {
       const files = pos[0] === "export" ? writePattern(p, r, out, formats ?? ALL_FORMATS, opt.name) : {};
       console.log(opt.json ? JSON.stringify({ report: r, files }, null, 2) : reportText(p, r, files));
       process.exit(r.ok ? 0 : 1);
+    }
+    case "nets": {
+      console.log(NET_GUIDE);
+      break;
+    }
+    case "design": {
+      if (!pos[1]) throw new Error("Give a net .json file. Run `fold-engine nets`.");
+      const d = designNet(JSON.parse(readFileSync(resolve(pos[1]), "utf8")), { sheet });
+      const files = d.pattern && d.report && (d.ok || opt.force) ? writePattern(d.pattern, d.report, out, formats, opt.name) : {};
+      const fk = Object.entries(files);
+      console.log(opt.json ? JSON.stringify({ ok: d.ok, errors: d.net.errors, report: d.report, edges: d.net.edges, files }, null, 2)
+        : d.text + (fk.length ? `\n\nFiles:\n${fk.map(([k, v]) => `  ${v}  (${k})`).join("\n")}` : d.pattern ? "\n\nNo files written until it folds correctly (--force to write them anyway)." : ""));
+      process.exit(d.ok ? 0 : 1);
     }
     case "cards": {
       console.log(CARD_GUIDE);

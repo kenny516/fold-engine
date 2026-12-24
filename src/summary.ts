@@ -1,8 +1,9 @@
 import type { Pattern } from "./pattern.js";
 import type { Report } from "./validate.js";
+import { stepGuideText } from "./instructions.js";
 
 /** Plain-text report written for an AI agent to read and act on. */
-export function reportText(p: Pattern, r: Report, files: Record<string, string> = {}): string {
+export function reportText(p: Pattern, r: Report, files: Record<string, string> = {}, extra: string[] = []): string {
   const L: string[] = [];
   L.push(`${p.name}`);
   L.push(r.ok ? `RESULT: folds correctly. ${r.summary}` : `RESULT: NOT READY. ${r.summary}`);
@@ -26,6 +27,12 @@ export function reportText(p: Pattern, r: Report, files: Record<string, string> 
   }
   L.push(`  Flat layout ${m.sheet.width} × ${m.sheet.height} mm, board ${(m.boardArea / 100).toFixed(0)} cm², cut ${(m.cutLength / 10).toFixed(0)} cm, fold ${(m.creaseLength / 10).toFixed(0)} cm, glue ${(m.glueArea / 100).toFixed(1)} cm²`);
   if (p.notes?.length) { L.push(""); for (const n of p.notes) L.push(`Note: ${n}`); }
+  if (extra.length) { L.push(""); L.push(...extra); }
+  if (p.steps.length) {
+    L.push("");
+    L.push("Assembly, step by step (give these to the person folding it; the 3D preview also has a step-by-step mode):");
+    L.push(stepGuideText(p));
+  }
   const fk = Object.entries(files);
   if (fk.length) {
     L.push("");

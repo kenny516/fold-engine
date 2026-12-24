@@ -302,7 +302,7 @@ export function validate(p: Pattern, opts: ValidateOptions = {}): Report {
       if (best > tol) add({ severity: "error", code: "LID_GAP", message: `An edge of ${lid.label} is ${best.toFixed(1)} mm away from the top of the walls once closed.`, panels: [lid.id], value: best, fix: "The lid must have the same size and shape as the opening of the walls." });
     }
   }
-  check("Lids fit the opening", n0, () => `${p.panels.filter((x) => x.role === "lid").length} lids checked`);
+  check("Lids fit the opening", n0, () => { const n = p.panels.filter((x) => x.role === "lid").length; return `${n} lid${n === 1 ? "" : "s"} checked`; });
 
   // 8. Collisions and stacking
   n0 = issues.length;
@@ -338,7 +338,10 @@ export function validate(p: Pattern, opts: ValidateOptions = {}): Report {
         if (ov < 1) continue;
         if (gluePairs.has(`${A.panel.id}|${B.panel.id}`)) continue;
         if ((A.panel.layer ?? 0) === (B.panel.layer ?? 0)) {
-          add({ severity: "error", code: "OVERLAP_SAME_LAYER", message: `${A.panel.label} and ${B.panel.label} end up in the same place (${ov.toFixed(0)} mm² overlap) without one going under the other.`, panels: [A.panel.id, B.panel.id], value: ov, fix: "Make them shorter so they do not overlap, or give one a higher layer so it tucks under the other." });
+          add({ severity: "error", code: "OVERLAP_SAME_LAYER", message: `${A.panel.label} and ${B.panel.label} end up in the same place (${ov.toFixed(0)} mm² overlap) without one going under the other.`, panels: [A.panel.id, B.panel.id], value: ov, fix: (() => {
+            const later = (B.panel.step ?? 0) >= (A.panel.step ?? 0) ? B.panel : A.panel;
+            return `Make them shorter so they do not overlap, or put ${later.label} (it folds in last) further inside: layer ${(later.layer ?? 0) + 1}.`;
+          })() });
         } else stacked++;
         continue;
       }
@@ -394,7 +397,11 @@ export function validate(p: Pattern, opts: ValidateOptions = {}): Report {
     }
     if (exp?.faces !== undefined && closed < exp.faces) add({ severity: "error", code: "NOT_CLOSED", message: `${piece.label} has ${closed} closed side${closed === 1 ? "" : "s"} out of the ${exp.faces} it should have: there is a gap.`, value: closed, fix: "A lid or wall is smaller than the side it should cover." });
   }
-  check("Folded size and closed sides", n0, () => pieceMeasures.map((m) => `${m.label} ${m.inside.join(" × ")} mm inside` + (p.expect?.[m.piece]?.faces !== undefined ? `, ${m.facesClosed} closed sides` : "")).join("; "));
+  check("Folded size and closed sides", n0, () => pieceMeasures.map((m) => {
+    const e = p.expect?.[m.piece];
+    const what = e?.bbox || e?.faces !== undefined ? "" : " (no size or closed sides given, so only measured)";
+    return `${m.label}: ${m.inside.join(" × ")} mm inside${e?.faces !== undefined ? `, ${m.facesClosed} closed sides` : ""}${what}`;
+  }).join("; "));
 
   return finish();
 

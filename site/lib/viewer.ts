@@ -7,6 +7,8 @@ import earcut from "earcut";
 import { transforms, stepState } from "./engine.bundle.js";
 import type { Pattern, Panel, Affine } from "./engine.bundle.js";
 
+const FOLD_BLUE = 0x1a94cf;
+
 const FINISHES = {
   kraft: { out: 0xc4986a, inn: 0xcfab80, edge: 0x8f6a45, grain: 0.1, rough: 0.92 },
   white: { out: 0xf3f1ec, inn: 0xe4ded2, edge: 0xcfc7b8, grain: 0.035, rough: 0.78 },
@@ -122,6 +124,14 @@ export class FoldViewer {
   private controls: OrbitControls | null = null;
   private sun: THREE.DirectionalLight;
   private rim: THREE.DirectionalLight;
+  /** Light from the viewer, raised in step-by-step mode so the folding panels are never in shadow. */
+  private fill = new THREE.DirectionalLight(0xfffaf3, 0);
+  private edgeLineMat: THREE.LineBasicMaterial | null = null;
+  private edgeFocusMat = new THREE.LineBasicMaterial({ color: FOLD_BLUE, transparent: true, opacity: 0.8 });
+  private focus = new Set<string>();
+  private focusDir: THREE.Vector3 | null = null;
+  private stepAnim: { u0: number; u1: number; t0: number; dur: number } | null = null;
+  private stepMode = false;
   private ground: THREE.Mesh;
   private root = new THREE.Group();
   private P: Pattern | null = null;
@@ -191,7 +201,7 @@ export class FoldViewer {
     this.sun.shadow.normalBias = 0.6;
     this.scene.add(this.sun, this.sun.target);
     this.rim = new THREE.DirectionalLight(0xf0fff6, 0.7);
-    this.scene.add(this.rim);
+    this.scene.add(this.rim, this.fill, this.fill.target);
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: this.opts.shadow }));
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
@@ -222,6 +232,10 @@ export class FoldViewer {
     const matIn = new THREE.MeshStandardMaterial({ color: 0xffffff, map: fiberTexture(fin.inn, fin.grain * 0.9), roughness: 0.95, metalness: 0 });
     const matEdge = new THREE.MeshStandardMaterial({ color: fin.edge, roughness: 0.95, metalness: 0 });
     const edgeLineMat = new THREE.LineBasicMaterial({ color: 0x3a2a1a, transparent: true, opacity: p.material.finish === "black" ? 0.5 : 0.16 });
+    this.edgeLineMat = edgeLineMat;
+    this.focus.clear();
+    this.focusDir = null;
+    this.stepAnim = null;
     this.disposables.push(matOut, matIn, matEdge, edgeLineMat);
     this.baseMats = [matOut, matIn, matEdge];
     const hlOut = new THREE.MeshStandardMaterial({ color: 0xe8644f, roughness: 0.8, metalness: 0, emissive: 0x5a1208, emissiveIntensity: 0.35 });
@@ -324,12 +338,15 @@ export class FoldViewer {
       line.matrix.copy(parent ? parent.matrix : this.meshes.get(panel.id)!.matrix);
       line.matrixWorldNeedsUpdate = true;
       const k = Math.min(1, u - ((panel.step ?? 1) - 1));
-      (line.material as THREE.LineBasicMaterial).opacity = 0.4 - 0.26 * Math.max(0, Math.min(1, k));
+      const mat = line.material as THREE.LineBasicMaterial;
+      if (this.focus.has(panel.id)) { mat.color.setHex(FOLD_BLUE); mat.opacity = 1; }
+      else { mat.color.setHex(0x5b4632); mat.opacity = 0.4 - 0.26 * Math.max(0, Math.min(1, k)); }
     }
     return box;
   }
 
   private viewDir() {
+    if (this.stepMode && this.focusDir) return this.focusDir;
     if (!this.spin) return this.VIEW_DIR;
     return this.VIEW_DIR.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.spin);
   }
@@ -392,6 +409,60 @@ export class FoldViewer {
     if (!this.raf) this.renderOnce();
   }
 
+  /** Step-by-step mode: the model holds still at each step and the camera turns toward what folds. */
+  setStepMode(on: boolean) {
+    this.stepMode = on;
+    this.stepAnim = null;
+    if (!on) this.setFocus([]);
+    this.setPlaying(false);
+  }
+
+  /**
+   * Show step n (0 = flat). With animate, that step's folds play once from the step before, then the model holds still.
+   * The panels that fold in it get a blue outline and crease, and the camera turns toward them.
+   */
+  showStep(n: number, focus: string[], animate: boolean) {
+    if (!this.P) return;
+    n = Math.max(0, Math.min(this.steps, Math.round(n)));
+    this.setFocus(focus);
+    this.focusDir = this.aimAt(n);
+    this.userMoved = false;
+    if (animate && n > 0) { this.u = n - 1; this.stepAnim = { u0: n - 1, u1: n, t0: performance.now(), dur: 1150 }; }
+    else { this.stepAnim = null; this.u = n; }
+    this.goal = null;
+    this.playing = false;
+    this.emit();
+    if (!this.raf) this.renderOnce();
+  }
+
+  private setFocus(ids: string[]) {
+    this.focus = new Set(ids);
+    for (const [id, line] of this.outlines) line.material = this.focus.has(id) ? this.edgeFocusMat : this.edgeLineMat!;
+  }
+
+  /** Camera direction that shows the focused panels where they end up at step n. */
+  private aimAt(n: number): THREE.Vector3 | null {
+    if (!this.focus.size || n === 0) return null;
+    const box = this.pose(n);
+    const c = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3()).length();
+    const m = new THREE.Vector3();
+    for (const id of this.focus) {
+      const mesh = this.meshes.get(id);
+      if (!mesh) continue;
+      mesh.geometry.computeBoundingSphere();
+      m.add(mesh.geometry.boundingSphere!.center.clone().applyMatrix4(mesh.matrix));
+    }
+    m.divideScalar(this.focus.size).sub(c);
+    this.pose(this.u);
+    const h = new THREE.Vector3(m.x, 0, m.z);
+    if (h.length() < size * 0.12) return null;
+    const base = new THREE.Vector3(this.VIEW_DIR.x, 0, this.VIEW_DIR.z).normalize();
+    const dir = base.multiplyScalar(0.45).add(h.normalize().multiplyScalar(0.9)).normalize();
+    dir.y = m.y > size * 0.15 ? 0.95 : 0.62;
+    return dir.normalize();
+  }
+
   /** Let the camera follow the box again after the user orbited. */
   recenter() { this.userMoved = false; }
 
@@ -450,7 +521,12 @@ export class FoldViewer {
     this.last = now;
     const S = this.steps;
     let changed = false;
-    if (this.playing) {
+    if (this.stepAnim) {
+      const k = Math.min(1, (now - this.stepAnim.t0) / this.stepAnim.dur);
+      this.u = this.stepAnim.u0 + (this.stepAnim.u1 - this.stepAnim.u0) * k;
+      if (k >= 1) this.stepAnim = null;
+      changed = true;
+    } else if (this.playing) {
       this.u = Math.min(S, this.u + dt * this.opts.speed);
       changed = true;
       if (this.u >= S) { this.playing = false; this.onFinish?.(); }
@@ -480,6 +556,9 @@ export class FoldViewer {
       this.camera.position.copy(this.target).add(curDir.lerp(dir, this.opts.idleSpin ? 0.9 : k * 0.5).normalize().multiplyScalar(dist));
       this.camera.lookAt(this.target);
     }
+    this.fill.intensity += ((this.stepMode ? 0.85 : 0) - this.fill.intensity) * Math.min(1, dt * 6);
+    this.fill.position.copy(this.camera.position);
+    this.fill.target.position.copy(this.controls ? this.controls.target : this.target);
     this.controls?.update();
     if (changed) this.emit();
     this.renderer.render(this.scene, this.camera);

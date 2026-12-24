@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { TEMPLATES, COMMON_PARAMS, SHORT, build, defaults, slugify, toSvg, toDxf, type ParamSpec, type Values, type Pattern } from "@/lib/engine";
+import { TEMPLATES, COMMON_PARAMS, SHORT, build, defaults, slugify, toSvg, toDxf, stepGuide, FLAT_INSTRUCTION, type ParamSpec, type Values, type Pattern } from "@/lib/engine";
 import type { FoldViewer, ViewerState } from "@/lib/viewer";
 import { DielineArt } from "@/components/DielineArt";
 import { Nav } from "@/components/Nav";
@@ -96,9 +96,12 @@ export function Workshop({ switcher }: { switcher?: ReactNode } = {}) {
   const [viewerReady, setViewerReady] = useState(false);
   const [tab, setTab] = useState<"box" | "size" | "files">("box");
   const [format, setFormat] = useState<Format>("print");
+  const [mode, setMode] = useState<"play" | "steps">("play");
+  const [step, setStep] = useState(0);
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<FoldViewer | null>(null);
   const lastGood = useRef<Pattern | null>(null);
+  const padsRef = useRef<() => void>(() => {});
   const shownBox = useRef<string>("");
 
   const template = TEMPLATES.find((t) => t.id === box)!;
@@ -141,7 +144,11 @@ export function Workshop({ switcher }: { switcher?: ReactNode } = {}) {
       if (!alive) return;
       const v = new FoldViewer(el, { padTop: 96, padBottom: 120, widthShare: 0.8, shadow: 0.3 });
       const small = window.matchMedia("(max-width: 900px)");
-      const pads = () => (small.matches ? v.setPadding(84, 76) : v.setPadding(96, 120));
+      const pads = () => {
+        const steps = document.querySelector(".ws-stage")?.getAttribute("data-mode") === "steps";
+        if (small.matches) v.setPadding(64, steps ? 170 : 76); else v.setPadding(96, steps ? 230 : 120);
+      };
+      padsRef.current = pads;
       pads();
       small.addEventListener("change", pads);
       v.onState = (s) => setVs(s);
@@ -162,9 +169,49 @@ export function Workshop({ switcher }: { switcher?: ReactNode } = {}) {
     if (fresh) {
       shownBox.current = box;
       setMoved(false);
-      window.setTimeout(() => v.setPlaying(true), 450);
+      if (mode === "steps") { setStep(0); v.showStep(0, [], false); }
+      else window.setTimeout(() => v.setPlaying(true), 450);
+    } else if (mode === "steps") {
+      const n = Math.min(step, pattern.steps.length);
+      v.showStep(n, n > 0 ? stepGuide(pattern)[n - 1].moving : [], false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pattern, box, ready, viewerReady]);
+
+  // step by step
+  const guide = useMemo(() => (pattern ? stepGuide(pattern) : []), [pattern]);
+  const total = guide.length;
+  const goStep = (n: number, animate = true) => {
+    const vv = viewer.current;
+    const k = Math.max(0, Math.min(total, n));
+    setStep(k);
+    setMoved(false);
+    vv?.showStep(k, k > 0 ? guide[k - 1].moving : [], animate && k === step + 1);
+  };
+  const switchMode = (m: "play" | "steps") => {
+    if (m === mode) return;
+    setMode(m);
+    const vv = viewer.current;
+    if (!vv) return;
+    vv.setStepMode(m === "steps");
+    if (m === "steps") {
+      const k = Math.max(0, Math.min(total, Math.round(vs.u)));
+      setStep(k);
+      vv.showStep(k, k > 0 ? guide[k - 1]?.moving ?? [] : [], false);
+    }
+  };
+  useEffect(() => { padsRef.current(); }, [mode]);
+  useEffect(() => {
+    if (mode !== "steps") return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest("input, select, textarea")) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); goStep(step + 1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); goStep(step - 1); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  const g = step > 0 ? guide[step - 1] : null;
 
   // panels that a failed check names are painted red on the box
   useEffect(() => {
@@ -244,7 +291,7 @@ export function Workshop({ switcher }: { switcher?: ReactNode } = {}) {
           </section>
         </aside>
 
-        <section className="ws-stage mat" aria-label="3D preview">
+        <section className="ws-stage mat" aria-label="3D preview" data-mode={mode}>
           <div className="stage" ref={host} />
           <div className="ws-head">
             <h1>{SHORT[box].name}</h1>
@@ -260,7 +307,30 @@ export function Workshop({ switcher }: { switcher?: ReactNode } = {}) {
             ) : null}
           </div>
           {result.errors.length ? <div className="stage-error" role="alert">{result.errors.join(" ")}</div> : null}
+          <div className="ws-mode" role="group" aria-label="View">
+            <button aria-pressed={mode === "play"} onClick={() => switchMode("play")}>Animation</button>
+            <button aria-pressed={mode === "steps"} onClick={() => switchMode("steps")}>Step by step</button>
+          </div>
           {moved ? <button className="recenter" onClick={() => { v?.recenter(); setMoved(false); }}>Reset view</button> : null}
+          {mode === "steps" ? (
+            <div className="dock guide" aria-live="polite">
+              <div className="g-top">
+                <span>{step === 0 ? `Before you start · ${total} steps` : `Step ${step} of ${total}`}</span>
+                {step > 0 ? <button onClick={() => goStep(step, true)} className="g-replay">Replay step</button> : null}
+              </div>
+              <p className="g-title">{g ? g.title : "Cut it out"}</p>
+              <ul className="g-actions">{(g ? g.actions : [FLAT_INSTRUCTION]).map((a, k) => <li key={k}>{a}</li>)}</ul>
+              <div className="g-foot">
+                <div className="g-dots">
+                  {Array.from({ length: total + 1 }, (_, i) => (
+                    <button key={i} aria-label={i === 0 ? "Start" : `Step ${i}`} className={i < step ? "done" : i === step ? "now" : ""} onClick={() => goStep(i, i === step + 1)} />
+                  ))}
+                </div>
+                <button className="g-back" disabled={step === 0} onClick={() => goStep(step - 1)}>Back</button>
+                <button className="g-next" disabled={step === total} onClick={() => goStep(step + 1)}>{step === 0 ? "Start" : step === total ? "Done" : "Next"}</button>
+              </div>
+            </div>
+          ) : (
           <div className="dock">
             <button className="play" aria-label={vs.playing ? "Pause" : "Play"} onClick={() => v?.setPlaying(!v.playing)}>
               {vs.playing
@@ -280,6 +350,7 @@ export function Workshop({ switcher }: { switcher?: ReactNode } = {}) {
               <button onClick={() => v?.setU(Infinity)}>Folded</button>
             </div>
           </div>
+          )}
         </section>
 
         <aside className="ws-out" aria-label="Cut files">

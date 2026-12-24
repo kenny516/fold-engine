@@ -37,8 +37,9 @@ for (const name of ["mcp", "preview", "index"]) {
 }
 rmSync("remote/viewer-code.txt");
 rmSync("remote/card-viewer-code.txt");
+// The Claude plugin (plugin/) ships no code: it connects to the hosted server. server/ is for local use,
+// so its size is only reported.
 for (const f of ["server/viewer.esm.js", "server/card-viewer.esm.js", "server/fold-engine-mcp.js"]) {
   const kb = statSync(f).size / 1024;
   console.log(`${f} ${kb.toFixed(0)} KiB`);
-  if (kb > 250) throw new Error(`${f} is over the 256 KiB plugin directory limit`);
 }

@@ -52,20 +52,20 @@ var require_splaytree_umd = __commonJS({
       function t(e2, t2) {
         return e2 > t2 ? 1 : e2 < t2 ? -1 : 0;
       }
-      function n(t2, n2, r3) {
+      function n(t2, n2, r4) {
         let i2 = new e(null, null), a2 = i2, o2 = i2;
         for (; ; ) {
-          let e2 = r3(t2, n2.key);
+          let e2 = r4(t2, n2.key);
           if (e2 < 0) {
             if (n2.left === null) break;
-            if (r3(t2, n2.left.key) < 0) {
+            if (r4(t2, n2.left.key) < 0) {
               let e3 = n2.left;
               if (n2.left = e3.right, e3.right = n2, n2 = e3, n2.left === null) break;
             }
             o2.left = n2, o2 = n2, n2 = n2.left;
           } else if (e2 > 0) {
             if (n2.right === null) break;
-            if (r3(t2, n2.right.key) > 0) {
+            if (r4(t2, n2.right.key) > 0) {
               let e3 = n2.right;
               if (n2.right = e3.left, e3.left = n2, n2 = e3, n2.right === null) break;
             }
@@ -74,31 +74,31 @@ var require_splaytree_umd = __commonJS({
         }
         return a2.right = n2.left, o2.left = n2.right, n2.left = i2.right, n2.right = i2.left, n2;
       }
-      function r(t2, r3, i2, a2) {
-        let o2 = new e(t2, r3);
+      function r(t2, r4, i2, a2) {
+        let o2 = new e(t2, r4);
         if (i2 === null) return o2.left = o2.right = null, o2;
         i2 = n(t2, i2, a2);
         let s2 = a2(t2, i2.key);
         return s2 < 0 ? (o2.left = i2.left, o2.right = i2, i2.left = null) : s2 >= 0 && (o2.right = i2.right, o2.left = i2, i2.right = null), o2;
       }
-      function i(e2, t2, r3) {
+      function i(e2, t2, r4) {
         let i2 = null, a2 = null;
         if (t2) {
-          t2 = n(e2, t2, r3);
-          let o2 = r3(t2.key, e2);
+          t2 = n(e2, t2, r4);
+          let o2 = r4(t2.key, e2);
           o2 === 0 ? (i2 = t2.left, a2 = t2.right) : o2 < 0 ? (a2 = t2.right, t2.right = null, i2 = t2) : (i2 = t2.left, t2.left = null, a2 = t2);
         }
         return { left: i2, right: a2 };
       }
-      function a(e2, t2, r3) {
-        return t2 === null ? e2 : e2 === null ? t2 : (t2 = n(e2.key, t2, r3), t2.left = e2, t2);
+      function a(e2, t2, r4) {
+        return t2 === null ? e2 : e2 === null ? t2 : (t2 = n(e2.key, t2, r4), t2.left = e2, t2);
       }
-      function o(e2, t2, n2, r3, i2) {
+      function o(e2, t2, n2, r4, i2) {
         if (e2) {
-          r3(`${t2}${n2 ? `\u2514\u2500\u2500 ` : `\u251C\u2500\u2500 `}${i2(e2)}
+          r4(`${t2}${n2 ? `\u2514\u2500\u2500 ` : `\u251C\u2500\u2500 `}${i2(e2)}
 `);
           let a2 = t2 + (n2 ? `    ` : `\u2502   `);
-          e2.left && o(e2.left, a2, false, r3, i2), e2.right && o(e2.right, a2, true, r3, i2);
+          e2.left && o(e2.left, a2, false, r4, i2), e2.right && o(e2.right, a2, true, r4, i2);
         }
       }
       var s = class {
@@ -108,8 +108,8 @@ var require_splaytree_umd = __commonJS({
         insert(e2, t2) {
           return this._size++, this._root = r(e2, t2, this._root, this._comparator);
         }
-        add(t2, r3) {
-          let i2 = new e(t2, r3);
+        add(t2, r4) {
+          let i2 = new e(t2, r4);
           this._root === null && (i2.left = i2.right = null, this._size++, this._root = i2);
           let a2 = this._comparator, o2 = n(t2, this._root, a2), s2 = a2(t2, o2.key);
           return s2 === 0 ? this._root = o2 : (s2 < 0 ? (i2.left = o2.left, i2.right = o2, o2.left = null) : s2 > 0 && (i2.right = o2.right, i2.left = o2, o2.right = null), this._size++, this._root = i2), this._root;
@@ -117,9 +117,9 @@ var require_splaytree_umd = __commonJS({
         remove(e2) {
           this._root = this._remove(e2, this._root, this._comparator);
         }
-        _remove(e2, t2, r3) {
+        _remove(e2, t2, r4) {
           let i2;
-          return t2 === null ? null : (t2 = n(e2, t2, r3), r3(e2, t2.key) === 0 ? (t2.left === null ? i2 = t2.right : (i2 = n(e2, t2.left, r3), i2.right = t2.right), this._size--, i2) : t2);
+          return t2 === null ? null : (t2 = n(e2, t2, r4), r4(e2, t2.key) === 0 ? (t2.left === null ? i2 = t2.right : (i2 = n(e2, t2.left, r4), i2.right = t2.right), this._size--, i2) : t2);
         }
         pop() {
           let e2 = this._root;
@@ -132,9 +132,9 @@ var require_splaytree_umd = __commonJS({
         findStatic(e2) {
           let t2 = this._root, n2 = this._comparator;
           for (; t2; ) {
-            let r3 = n2(e2, t2.key);
-            if (r3 === 0) return t2;
-            t2 = r3 < 0 ? t2.left : t2.right;
+            let r4 = n2(e2, t2.key);
+            if (r4 === 0) return t2;
+            t2 = r4 < 0 ? t2.left : t2.right;
           }
           return null;
         }
@@ -144,23 +144,23 @@ var require_splaytree_umd = __commonJS({
         contains(e2) {
           let t2 = this._root, n2 = this._comparator;
           for (; t2; ) {
-            let r3 = n2(e2, t2.key);
-            if (r3 === 0) return true;
-            t2 = r3 < 0 ? t2.left : t2.right;
+            let r4 = n2(e2, t2.key);
+            if (r4 === 0) return true;
+            t2 = r4 < 0 ? t2.left : t2.right;
           }
           return false;
         }
         forEach(e2, t2) {
-          let n2 = this._root, r3 = [], i2 = false;
-          for (; !i2; ) n2 === null ? r3.length === 0 ? i2 = true : (n2 = r3.pop(), e2.call(t2, n2), n2 = n2.right) : (r3.push(n2), n2 = n2.left);
+          let n2 = this._root, r4 = [], i2 = false;
+          for (; !i2; ) n2 === null ? r4.length === 0 ? i2 = true : (n2 = r4.pop(), e2.call(t2, n2), n2 = n2.right) : (r4.push(n2), n2 = n2.left);
           return this;
         }
-        range(e2, t2, n2, r3) {
+        range(e2, t2, n2, r4) {
           let i2 = [], a2 = this._comparator, o2 = this._root, s2;
           for (; i2.length !== 0 || o2; ) if (o2) i2.push(o2), o2 = o2.left;
           else {
             if (o2 = i2.pop(), s2 = a2(o2.key, t2), s2 > 0) break;
-            if (a2(o2.key, e2) >= 0 && n2.call(r3, o2)) return this;
+            if (a2(o2.key, e2) >= 0 && n2.call(r4, o2)) return this;
             o2 = o2.right;
           }
           return this;
@@ -192,11 +192,11 @@ var require_splaytree_umd = __commonJS({
           return e2;
         }
         at(e2) {
-          let t2 = this._root, n2 = false, r3 = 0, i2 = [];
+          let t2 = this._root, n2 = false, r4 = 0, i2 = [];
           for (; !n2; ) if (t2) i2.push(t2), t2 = t2.left;
           else if (i2.length > 0) {
-            if (t2 = i2.pop(), r3 === e2) return t2;
-            r3++, t2 = t2.right;
+            if (t2 = i2.pop(), r4 === e2) return t2;
+            r4++, t2 = t2.right;
           } else n2 = true;
           return null;
         }
@@ -206,9 +206,9 @@ var require_splaytree_umd = __commonJS({
             for (n2 = e2.right; n2.left; ) n2 = n2.left;
             return n2;
           }
-          let r3 = this._comparator;
+          let r4 = this._comparator;
           for (; t2; ) {
-            let i2 = r3(e2.key, t2.key);
+            let i2 = r4(e2.key, t2.key);
             if (i2 === 0) break;
             i2 < 0 ? (n2 = t2, t2 = t2.left) : t2 = t2.right;
           }
@@ -220,9 +220,9 @@ var require_splaytree_umd = __commonJS({
             for (n2 = e2.left; n2.right; ) n2 = n2.right;
             return n2;
           }
-          let r3 = this._comparator;
+          let r4 = this._comparator;
           for (; t2; ) {
-            let i2 = r3(e2.key, t2.key);
+            let i2 = r4(e2.key, t2.key);
             if (i2 === 0) break;
             i2 < 0 ? t2 = t2.left : (n2 = t2, t2 = t2.right);
           }
@@ -235,11 +235,11 @@ var require_splaytree_umd = __commonJS({
           return u(this._root);
         }
         load(e2, t2 = [], n2 = false) {
-          let r3 = e2.length, i2 = this._comparator;
-          if (n2 && p(e2, t2, 0, r3 - 1, i2), this._root === null) this._root = c(e2, t2, 0, r3), this._size = r3;
+          let r4 = e2.length, i2 = this._comparator;
+          if (n2 && p(e2, t2, 0, r4 - 1, i2), this._root === null) this._root = c(e2, t2, 0, r4), this._size = r4;
           else {
             let n3 = f2(this.toList(), l(e2, t2), i2);
-            r3 = this._size + r3, this._root = d({ head: n3 }, 0, r3), this._size = r3;
+            r4 = this._size + r4, this._root = d({ head: n3 }, 0, r4), this._size = r4;
           }
           return this;
         }
@@ -270,40 +270,40 @@ var require_splaytree_umd = __commonJS({
           for (; !n2; ) e2 === null ? t2.length === 0 ? n2 = true : (e2 = t2.pop(), yield e2, e2 = e2.right) : (t2.push(e2), e2 = e2.left);
         }
       };
-      function c(t2, n2, r3, i2) {
-        let a2 = i2 - r3;
+      function c(t2, n2, r4, i2) {
+        let a2 = i2 - r4;
         if (a2 > 0) {
-          let o2 = r3 + Math.floor(a2 / 2), s2 = t2[o2], l2 = n2[o2], u2 = new e(s2, l2);
-          return u2.left = c(t2, n2, r3, o2), u2.right = c(t2, n2, o2 + 1, i2), u2;
+          let o2 = r4 + Math.floor(a2 / 2), s2 = t2[o2], l2 = n2[o2], u2 = new e(s2, l2);
+          return u2.left = c(t2, n2, r4, o2), u2.right = c(t2, n2, o2 + 1, i2), u2;
         }
         return null;
       }
       function l(t2, n2) {
-        let r3 = new e(null, null), i2 = r3;
-        for (let r4 = 0; r4 < t2.length; r4++) i2 = i2.next = new e(t2[r4], n2[r4]);
-        return i2.next = null, r3.next;
+        let r4 = new e(null, null), i2 = r4;
+        for (let r5 = 0; r5 < t2.length; r5++) i2 = i2.next = new e(t2[r5], n2[r5]);
+        return i2.next = null, r4.next;
       }
       function u(t2) {
-        let n2 = t2, r3 = [], i2 = false, a2 = new e(null, null), o2 = a2;
-        for (; !i2; ) n2 ? (r3.push(n2), n2 = n2.left) : r3.length > 0 ? (n2 = o2 = o2.next = r3.pop(), n2 = n2.right) : i2 = true;
+        let n2 = t2, r4 = [], i2 = false, a2 = new e(null, null), o2 = a2;
+        for (; !i2; ) n2 ? (r4.push(n2), n2 = n2.left) : r4.length > 0 ? (n2 = o2 = o2.next = r4.pop(), n2 = n2.right) : i2 = true;
         return o2.next = null, a2.next;
       }
       function d(e2, t2, n2) {
-        let r3 = n2 - t2;
-        if (r3 > 0) {
-          let i2 = t2 + Math.floor(r3 / 2), a2 = d(e2, t2, i2), o2 = e2.head;
+        let r4 = n2 - t2;
+        if (r4 > 0) {
+          let i2 = t2 + Math.floor(r4 / 2), a2 = d(e2, t2, i2), o2 = e2.head;
           return o2.left = a2, e2.head = e2.head.next, o2.right = d(e2, i2 + 1, n2), o2;
         }
         return null;
       }
-      function f2(t2, n2, r3) {
+      function f2(t2, n2, r4) {
         let i2 = new e(null, null), a2 = i2, o2 = t2, s2 = n2;
-        for (; o2 !== null && s2 !== null; ) r3(o2.key, s2.key) < 0 ? (a2.next = o2, o2 = o2.next) : (a2.next = s2, s2 = s2.next), a2 = a2.next;
+        for (; o2 !== null && s2 !== null; ) r4(o2.key, s2.key) < 0 ? (a2.next = o2, o2 = o2.next) : (a2.next = s2, s2 = s2.next), a2 = a2.next;
         return o2 === null ? s2 !== null && (a2.next = s2) : a2.next = o2, i2.next;
       }
-      function p(e2, t2, n2, r3, i2) {
-        if (n2 >= r3) return;
-        let a2 = e2[n2 + r3 >> 1], o2 = n2 - 1, s2 = r3 + 1;
+      function p(e2, t2, n2, r4, i2) {
+        if (n2 >= r4) return;
+        let a2 = e2[n2 + r4 >> 1], o2 = n2 - 1, s2 = r4 + 1;
         for (; ; ) {
           do
             o2++;
@@ -315,7 +315,7 @@ var require_splaytree_umd = __commonJS({
           let n3 = e2[o2];
           e2[o2] = e2[s2], e2[s2] = n3, n3 = t2[o2], t2[o2] = t2[s2], t2[s2] = n3;
         }
-        p(e2, t2, n2, s2, i2), p(e2, t2, s2 + 1, r3, i2);
+        p(e2, t2, n2, s2, i2), p(e2, t2, s2 + 1, r4, i2);
       }
       return s;
     });
@@ -2057,12 +2057,12 @@ function eliminateHoles(data, holeIndices, outerNode, dim) {
   for (let i = 0, len = holeIndices.length; i < len; i++) {
     const start = holeIndices[i] * dim;
     const end = i < len - 1 ? holeIndices[i + 1] * dim : data.length;
-    const list = (
+    const list2 = (
       /** @type {Node} */
       linkedList(data, start, end, dim, false)
     );
-    if (list === list.next) steiners.add(list);
-    queue.push(getLeftmost(list));
+    if (list2 === list2.next) steiners.add(list2);
+    queue.push(getLeftmost(list2));
   }
   queue.sort(compareXYSlope);
   buildBlockIndex(data.length / dim, holeIndices.length);
@@ -3724,7 +3724,10 @@ function validate(p, opts = {}) {
       if (best > tol) add({ severity: "error", code: "LID_GAP", message: `An edge of ${lid.label} is ${best.toFixed(1)} mm away from the top of the walls once closed.`, panels: [lid.id], value: best, fix: "The lid must have the same size and shape as the opening of the walls." });
     }
   }
-  check("Lids fit the opening", n0, () => `${p.panels.filter((x) => x.role === "lid").length} lids checked`);
+  check("Lids fit the opening", n0, () => {
+    const n = p.panels.filter((x) => x.role === "lid").length;
+    return `${n} lid${n === 1 ? "" : "s"} checked`;
+  });
   n0 = issues.length;
   const shrink = Math.min(0.2, t * 0.5);
   const insetTris = /* @__PURE__ */ new Map();
@@ -3741,10 +3744,10 @@ function validate(p, opts = {}) {
     return insetTris.get(f2.panel.id);
   };
   let stacked = 0;
-  const list = [...F.values()];
-  for (let i = 0; i < list.length; i++) {
-    for (let j = i + 1; j < list.length; j++) {
-      const A = list[i], B = list[j];
+  const list2 = [...F.values()];
+  for (let i = 0; i < list2.length; i++) {
+    for (let j = i + 1; j < list2.length; j++) {
+      const A = list2[i], B = list2[j];
       if (A.panel.parent === B.panel.id || B.panel.parent === A.panel.id) continue;
       let sep = false;
       for (let c = 0; c < 3; c++) if (A.max[c] < B.min[c] - 0.01 || B.max[c] < A.min[c] - 0.01) sep = true;
@@ -3758,7 +3761,10 @@ function validate(p, opts = {}) {
         if (ov < 1) continue;
         if (gluePairs.has(`${A.panel.id}|${B.panel.id}`)) continue;
         if ((A.panel.layer ?? 0) === (B.panel.layer ?? 0)) {
-          add({ severity: "error", code: "OVERLAP_SAME_LAYER", message: `${A.panel.label} and ${B.panel.label} end up in the same place (${ov.toFixed(0)} mm\xB2 overlap) without one going under the other.`, panels: [A.panel.id, B.panel.id], value: ov, fix: "Make them shorter so they do not overlap, or give one a higher layer so it tucks under the other." });
+          add({ severity: "error", code: "OVERLAP_SAME_LAYER", message: `${A.panel.label} and ${B.panel.label} end up in the same place (${ov.toFixed(0)} mm\xB2 overlap) without one going under the other.`, panels: [A.panel.id, B.panel.id], value: ov, fix: (() => {
+            const later = (B.panel.step ?? 0) >= (A.panel.step ?? 0) ? B.panel : A.panel;
+            return `Make them shorter so they do not overlap, or put ${later.label} (it folds in last) further inside: layer ${(later.layer ?? 0) + 1}.`;
+          })() });
         } else stacked++;
         continue;
       }
@@ -3816,7 +3822,11 @@ function validate(p, opts = {}) {
     }
     if (exp?.faces !== void 0 && closed < exp.faces) add({ severity: "error", code: "NOT_CLOSED", message: `${piece.label} has ${closed} closed side${closed === 1 ? "" : "s"} out of the ${exp.faces} it should have: there is a gap.`, value: closed, fix: "A lid or wall is smaller than the side it should cover." });
   }
-  check("Folded size and closed sides", n0, () => pieceMeasures.map((m) => `${m.label} ${m.inside.join(" \xD7 ")} mm inside` + (p.expect?.[m.piece]?.faces !== void 0 ? `, ${m.facesClosed} closed sides` : "")).join("; "));
+  check("Folded size and closed sides", n0, () => pieceMeasures.map((m) => {
+    const e = p.expect?.[m.piece];
+    const what = e?.bbox || e?.faces !== void 0 ? "" : " (no size or closed sides given, so only measured)";
+    return `${m.label}: ${m.inside.join(" \xD7 ")} mm inside${e?.faces !== void 0 ? `, ${m.facesClosed} closed sides` : ""}${what}`;
+  }).join("; "));
   return finish();
   function finish() {
     const cut = cutSegments(p);
@@ -4109,7 +4119,37 @@ body.show-dieline #dieline { transform: none; }
 .dl-foot button { flex: 1; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 13.5px; }
 .dl-foot button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
 .hint { position: fixed; left: 40px; bottom: 40px; font-size: 12px; color: var(--muted); }
-@media (max-width: 700px) { header { left: 20px; top: 20px; max-width: 70vw; } h1 { font-size: 22px; } .top-right { right: 16px; top: 18px; } .hint { display: none; } .sub { white-space: normal; } }
+.hint .steps-only, body.mode-steps .hint .play-only { display: none; } body.mode-steps .hint .steps-only { display: inline; }
+.mode { background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 999px; padding: 3px; height: 36px; }
+.mode button { border-radius: 999px; padding: 0 13px; height: 28px; }
+.mode button.on { background: var(--ink); color: #fff; }
+.mode button.on:hover { background: var(--ink); color: #fff; }
+body.mode-steps .dock { display: none; }
+#guide { display: none; position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); padding: 18px 20px 16px; border-radius: 22px;
+  border: 1px solid var(--line); background: var(--card); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 20px 60px -28px rgba(40,30,20,.45); }
+body.mode-steps #guide { display: block; }
+.g-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#g-count { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+#g-replay { border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 550; padding: 4px 2px; }
+#g-replay:hover { color: var(--ink); }
+#g-title { margin: 8px 0 6px; font-size: 19px; line-height: 1.25; letter-spacing: -.015em; font-weight: 650; }
+#g-actions { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; color: #3d3833; min-height: 42px; }
+#g-actions li + li { margin-top: 3px; } #g-actions:empty { min-height: 0; }
+.g-foot { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+#g-dots { flex: 1; display: flex; gap: 4px; min-width: 0; }
+#g-dots button { flex: 1; height: 18px; border: 0; padding: 0; background: transparent; position: relative; min-width: 6px; }
+#g-dots button::after { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 4px; background: rgba(28,26,23,.12); transition: background .2s; }
+#g-dots button.done::after { background: rgba(28,26,23,.55); }
+#g-dots button.now::after { background: #1a94cf; }
+.g-nav { display: flex; gap: 8px; flex: none; }
+.g-nav button { height: 38px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 13.5px; padding: 0 16px; }
+.g-nav button:disabled { opacity: .4; cursor: default; }
+#g-next { background: var(--ink); color: #fff; border-color: var(--ink); min-width: 84px; }
+@media (max-width: 700px) { header { left: 20px; top: 20px; max-width: 70vw; } h1 { font-size: 22px; } .top-right { right: 16px; top: 18px; } .hint { display: none; } .sub { white-space: normal; }
+  #guide { bottom: 12px; padding: 14px 16px 12px; border-radius: 18px; } #g-title { font-size: 17px; } #g-actions { font-size: 13.5px; } }
+@media (max-width: 560px) { .top-right { left: 16px; right: 16px; top: 112px; gap: 6px; justify-content: space-between; }
+  .pill, .mode button { font-size: 12.5px; white-space: nowrap; } .pill { padding: 0 12px; } .mode button { padding: 0 10px; }
+  #badge-text { display: none; } #badge::after { content: "Checks"; } }
 </style>
 </head>
 <body>
@@ -4120,6 +4160,7 @@ body.show-dieline #dieline { transform: none; }
   <div class="sub">${esc2(sub)}</div>
 </header>
 <div class="top-right">
+  <div class="seg mode" role="group" aria-label="View"><button id="mode-play" class="on" aria-pressed="true">Animation</button><button id="mode-steps" aria-pressed="false">Step by step</button></div>
   <button id="badge" class="pill"><span class="dot"></span><span id="badge-text"></span></button>
   <button id="dieline-btn" class="pill">Dieline</button>
 </div>
@@ -4129,7 +4170,13 @@ body.show-dieline #dieline { transform: none; }
   <div><div class="meta"><span id="step-count"></span><span id="step-label"></span></div><div class="track"><div id="ticks"></div><input id="scrub" type="range" min="0" step="0.001" value="0"></div></div>
   <div class="seg"><button id="to-flat">Flat</button><button id="to-folded">Folded</button></div>
 </div>
-<div class="hint">Drag to orbit \xB7 scroll to zoom \xB7 space to play</div>
+<div id="guide" aria-live="polite">
+  <div class="g-top"><span id="g-count"></span><button id="g-replay">Replay step</button></div>
+  <div id="g-title"></div>
+  <ul id="g-actions"></ul>
+  <div class="g-foot"><div id="g-dots"></div><div class="g-nav"><button id="g-prev">Back</button><button id="g-next">Next</button></div></div>
+</div>
+<div class="hint"><span class="play-only">Drag to orbit \xB7 scroll to zoom \xB7 space to play</span><span class="steps-only">Drag to orbit \xB7 \u2190 \u2192 to change step</span></div>
 <aside id="dieline">
   <div class="dl-head"><div><h2>Dieline</h2><p>${esc2(`${report.measurements.sheet.width} \xD7 ${report.measurements.sheet.height} mm \xB7 cut ${Math.round(report.measurements.cutLength)} mm \xB7 fold ${Math.round(report.measurements.creaseLength)} mm`)}</p></div><button id="dieline-close" aria-label="Close">\u2715</button></div>
   <div id="dieline-art"></div>
@@ -4153,12 +4200,12 @@ function writePattern(p, report, outDir, formats = ["svg", "dxf", "json", "previ
     writeFileSync(f2, data);
     files[key2] = f2;
   };
-  for (const fmt of formats) {
-    if (fmt === "svg") put("svg", `${base}.svg`, toSvg(p, { profile: "print" }));
-    else if (fmt === "cricut" || fmt === "laser") put(fmt, `${base}.${fmt}.svg`, toSvg(p, { profile: fmt }));
-    else if (fmt === "dxf") put("dxf", `${base}.dxf`, toDxf(p));
-    else if (fmt === "json") put("json", `${base}.json`, JSON.stringify(p, null, 2));
-    else if (fmt === "preview") put("preview", `${base}.preview.html`, toPreviewHtml(p, report));
+  for (const fmt2 of formats) {
+    if (fmt2 === "svg") put("svg", `${base}.svg`, toSvg(p, { profile: "print" }));
+    else if (fmt2 === "cricut" || fmt2 === "laser") put(fmt2, `${base}.${fmt2}.svg`, toSvg(p, { profile: fmt2 }));
+    else if (fmt2 === "dxf") put("dxf", `${base}.dxf`, toDxf(p));
+    else if (fmt2 === "json") put("json", `${base}.json`, JSON.stringify(p, null, 2));
+    else if (fmt2 === "preview") put("preview", `${base}.preview.html`, toPreviewHtml(p, report));
   }
   return files;
 }
@@ -4201,8 +4248,98 @@ function asPattern(x) {
   return p;
 }
 
+// src/instructions.ts
+var FLAT_INSTRUCTION = 'Cut out the pattern, crease every fold line and lay it printed side down. Each fold below goes "in", toward the unprinted side that becomes the inside, unless it says "back".';
+function nameInSentence(label) {
+  const l = /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+  return /^(the|a|an)\s/i.test(l) || /\d$/.test(l) ? l : `the ${l}`;
+}
+var plural = (w) => /(s|x|ch|sh)$/.test(w) ? `${w}es` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`;
+var NUMBERS = ["", "", "two", "three", "four", "five", "six", "seven", "eight"];
+function groupNames(labels) {
+  const counts2 = /* @__PURE__ */ new Map();
+  for (const l of labels) counts2.set(l, (counts2.get(l) ?? 0) + 1);
+  return list([...counts2].map(([l, c]) => {
+    if (c === 1) return nameInSentence(l);
+    const base = nameInSentence(l).replace(/^the /, "");
+    const m = /^(.*?)(\s*\(.*\))?$/.exec(base);
+    return `the ${NUMBERS[c] ?? c} ${plural(m[1])}${m[2] ?? ""}`;
+  }));
+}
+var list = (xs) => xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+function foldPhrase(angle) {
+  const a = Math.abs(angle);
+  if (angle < 0) return a >= 179 ? "all the way back, printed sides together" : Math.abs(a - 90) < 0.5 ? "back to a right angle" : `back by ${Math.round(a)}\xB0`;
+  if (a >= 179) return "all the way in, flat against the panel it folds from";
+  if (Math.abs(a - 90) < 0.5) return "in to a right angle";
+  return `in by ${Math.round(a)}\xB0`;
+}
+function stepGuide(p) {
+  const byId = new Map(p.panels.map((x) => [x.id, x]));
+  const pieceById = new Map(p.pieces.map((x) => [x.id, x]));
+  const chain2 = (id) => {
+    const out = [];
+    let cur = byId.get(id);
+    while (cur) {
+      out.push(cur);
+      cur = cur.parent ? byId.get(cur.parent) : void 0;
+    }
+    return out;
+  };
+  const meetStep = (a, b) => {
+    const ca = chain2(a), cb = chain2(b);
+    const ids = new Set(cb.map((x) => x.id));
+    const lca = ca.find((x) => ids.has(x.id));
+    const upTo = (c) => lca ? c.slice(0, c.findIndex((x) => x.id === lca.id)) : c;
+    let s = 0;
+    for (const x of [...upTo(ca), ...upTo(cb)]) if (x.parent) s = Math.max(s, x.step ?? 1);
+    if (!lca) for (const pc of [byId.get(a)?.piece, byId.get(b)?.piece]) {
+      const piece = pc ? pieceById.get(pc) : void 0;
+      if (piece?.pose) s = Math.max(s, piece.poseStep ?? p.steps.length);
+    }
+    return s;
+  };
+  const glueAt = /* @__PURE__ */ new Map();
+  for (const g of p.glue) {
+    const flap2 = byId.get(g.flap), target = byId.get(g.target);
+    if (!flap2 || !target) continue;
+    const s = Math.max(1, meetStep(g.flap, g.target));
+    const side = (flap2.layer ?? 0) > (target.layer ?? 0) ? "the inside of " : (flap2.layer ?? 0) < (target.layer ?? 0) ? "the outside of " : "";
+    const k = `${flap2.label}|${side}`;
+    const m = glueAt.get(s) ?? /* @__PURE__ */ new Map();
+    const e = m.get(k) ?? { flaps: [], targets: [] };
+    e.flaps.push(flap2.label);
+    if (!e.targets.includes(target.label)) e.targets.push(target.label);
+    m.set(k, e);
+    glueAt.set(s, m);
+  }
+  const glueLines = (n) => [...glueAt.get(n)?.entries() ?? []].map(([k, e]) => {
+    const side = k.split("|")[1];
+    return `Glue ${groupNames(e.flaps)} to ${side}${list(e.targets.map(nameInSentence))}.`;
+  });
+  return p.steps.map((st) => {
+    const moving = p.panels.filter((x) => x.parent && (x.step ?? 1) === st.n);
+    const groups = /* @__PURE__ */ new Map();
+    for (const x of moving) {
+      const k = foldPhrase(x.angle ?? 0);
+      groups.set(k, [...groups.get(k) ?? [], x]);
+    }
+    const actions = [];
+    for (const [phrase, xs] of groups) actions.push(`Fold ${groupNames(xs.map((x) => x.label))} ${phrase}.`);
+    actions.push(...glueLines(st.n));
+    const pieces = p.pieces.filter((x) => x.pose && (x.poseStep ?? p.steps.length) === st.n);
+    return { n: st.n, title: st.label, actions, moving: moving.map((x) => x.id), pieces: pieces.map((x) => x.id) };
+  });
+}
+function stepGuideText(p) {
+  const g = stepGuide(p);
+  const L = [`0. ${FLAT_INSTRUCTION}`];
+  for (const s of g) L.push(`${s.n}. ${s.title}${s.actions.length ? `: ${s.actions.join(" ")}` : "."}`);
+  return L.join("\n");
+}
+
 // src/summary.ts
-function reportText(p, r, files = {}) {
+function reportText(p, r, files = {}, extra = []) {
   const L = [];
   L.push(`${p.name}`);
   L.push(r.ok ? `RESULT: folds correctly. ${r.summary}` : `RESULT: NOT READY. ${r.summary}`);
@@ -4229,6 +4366,15 @@ function reportText(p, r, files = {}) {
     L.push("");
     for (const n of p.notes) L.push(`Note: ${n}`);
   }
+  if (extra.length) {
+    L.push("");
+    L.push(...extra);
+  }
+  if (p.steps.length) {
+    L.push("");
+    L.push("Assembly, step by step (give these to the person folding it; the 3D preview also has a step-by-step mode):");
+    L.push(stepGuideText(p));
+  }
   const fk = Object.entries(files);
   if (fk.length) {
     L.push("");
@@ -4237,6 +4383,554 @@ function reportText(p, r, files = {}) {
     for (const [k, v] of fk) L.push(`  ${v}  (${what[k] ?? k})`);
   }
   return L.join("\n");
+}
+
+// src/net.ts
+var ROLES = ["wall", "base", "lid", "tuck", "dust", "glue", "flap", "header"];
+var DIRS = [["top", [0, 1]], ["bottom", [0, -1]], ["left", [-1, 0]], ["right", [1, 0]]];
+function directionNames(poly) {
+  const m = /* @__PURE__ */ new Map();
+  const normals = poly.map((a, k) => {
+    const b = poly[(k + 1) % poly.length];
+    const d = norm2(sub2(b, a));
+    return [d[1], -d[0]];
+  });
+  for (const [name, v] of DIRS) {
+    const hits = normals.map((n, k) => [dot2(n, v), k]).filter(([c]) => c > 0.866);
+    if (hits.length === 1) m.set(name, hits[0][1]);
+  }
+  return m;
+}
+function edgeNames(b) {
+  const back = new Map([...b.alias].map(([n, k]) => [k, n]));
+  return b.base.map((_, k) => back.has(k) ? `${back.get(k)} (e${k})` : `e${k}`);
+}
+var r3 = (x) => Math.round(x * 1e3) / 1e3;
+var fmt = (x) => String(Math.round(x * 10) / 10);
+var isNum = (x) => typeof x === "number" && Number.isFinite(x);
+function compileNet(input) {
+  const errors = [];
+  const warnings = [];
+  const edges = {};
+  const built = /* @__PURE__ */ new Map();
+  const nameEdge = (panel, a, b) => {
+    const bt = built.get(panel);
+    if (!bt) return panel;
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const names = edgeNames(bt);
+    let best = 0, bestD = Infinity;
+    bt.base.forEach((p, k) => {
+      const q = bt.base[(k + 1) % bt.base.length];
+      const d = distPointSeg(mid, p, q);
+      if (d < bestD) {
+        bestD = d;
+        best = k;
+      }
+    });
+    const n = names[best];
+    return `${panel}.${n.includes(" ") ? n.split(" ")[0] : n}`;
+  };
+  const fail2 = () => ({ errors, warnings, edges, nameEdge });
+  if (!input || typeof input !== "object") {
+    errors.push("The net must be a JSON object with `name` and `panels`.");
+    return fail2();
+  }
+  const net = input;
+  if (!Array.isArray(net.panels) || !net.panels.length) {
+    errors.push("The net needs a non-empty `panels` array.");
+    return fail2();
+  }
+  const thickness = net.thickness ?? 0.4;
+  if (!isNum(thickness) || thickness <= 0 || thickness > 5) errors.push("`thickness` must be a board thickness in mm, between 0.1 and 5.");
+  const finish = net.finish ?? "kraft";
+  if (!["kraft", "white", "black"].includes(finish)) errors.push('`finish` must be "kraft", "white" or "black".');
+  const where = (np, i) => `panels[${i}]${np?.id ? ` ("${np.id}")` : ""}`;
+  const byId = /* @__PURE__ */ new Map();
+  net.panels.forEach((np, i) => {
+    if (!np || typeof np !== "object") {
+      errors.push(`panels[${i}] must be an object.`);
+      return;
+    }
+    if (typeof np.id !== "string" || !np.id.trim()) {
+      errors.push(`panels[${i}] needs an \`id\` (a short name like "front").`);
+      return;
+    }
+    if (/[.\s]/.test(np.id)) errors.push(`${where(np, i)}: ids cannot contain dots or spaces (dots separate panel and edge in seams, e.g. "front.left").`);
+    if (byId.has(np.id)) errors.push(`${where(np, i)}: another panel is already called "${np.id}".`);
+    byId.set(np.id, { np, i });
+    if (np.role !== void 0 && !ROLES.includes(np.role)) errors.push(`${where(np, i)}: role must be one of ${ROLES.join(", ")}.`);
+    if (np.on === np.id) errors.push(`${where(np, i)}: a panel cannot fold from itself.`);
+    for (const k of ["at", "width", "height", "inset", "insetStart", "insetEnd", "taper", "taperStart", "taperEnd", "round", "fold", "layer"]) {
+      if (np[k] !== void 0 && !isNum(np[k])) errors.push(`${where(np, i)}: \`${k}\` must be a number.`);
+    }
+    if (isNum(np.fold) && Math.abs(np.fold) > 180) errors.push(`${where(np, i)}: fold is ${np.fold}\xB0; a fold is between -180\xB0 and 180\xB0.`);
+    if (np.on === void 0 && (np.fold !== void 0 || np.edge !== void 0)) warnings.push(`${where(np, i)} has no \`on\`, so it is the first panel of its piece and lies flat: its \`edge\` and \`fold\` are ignored.`);
+  });
+  if (errors.length) return fail2();
+  const visiting = /* @__PURE__ */ new Set();
+  const build3 = (id) => {
+    if (built.has(id)) return built.get(id);
+    const { np, i } = byId.get(id);
+    if (visiting.has(id)) {
+      errors.push(`${where(np, i)}: the "on" chain loops back to itself.`);
+      return void 0;
+    }
+    visiting.add(id);
+    let res;
+    if (np.on === void 0) res = buildRoot(np, i);
+    else if (!byId.has(np.on)) errors.push(`${where(np, i)}: folds from unknown panel "${np.on}". Panels: ${[...byId.keys()].join(", ")}.`);
+    else {
+      const parent = build3(np.on);
+      if (parent) res = buildChild(np, i, parent);
+    }
+    visiting.delete(id);
+    if (res) {
+      built.set(id, res);
+      edges[id] = edgeNames(res);
+    }
+    return res;
+  };
+  const shapeFrom = (np, i, at, w, isRoot) => {
+    if (np.points) {
+      if (!Array.isArray(np.points) || np.points.length < 3 || !np.points.every((q) => Array.isArray(q) && q.length === 2 && isNum(q[0]) && isNum(q[1]))) {
+        errors.push(`${where(np, i)}: \`points\` must be a list of at least 3 [x, y] points in mm.`);
+        return void 0;
+      }
+      let pts = np.points.map((q) => [q[0], q[1]]);
+      if (!isRoot) {
+        const n = pts.length;
+        const k = pts.findIndex((q) => Math.hypot(q[0], q[1]) < 0.01);
+        if (k < 0) {
+          errors.push(`${where(np, i)}: \`points\` must include [0, 0], the start of the fold line.`);
+          return void 0;
+        }
+        const next = pts[(k + 1) % n], prev = pts[(k - 1 + n) % n];
+        const onAxis = (q) => Math.abs(q[1]) < 0.01 && q[0] > 0;
+        if (!onAxis(next) && !onAxis(prev)) {
+          errors.push(`${where(np, i)}: in \`points\`, the fold line runs from [0, 0] to [width, 0], so a neighbour of [0, 0] must be [width, 0]. The panel grows toward +y.`);
+          return void 0;
+        }
+        if (!onAxis(next)) pts = pts.reverse();
+        const k2 = pts.findIndex((q) => Math.hypot(q[0], q[1]) < 0.01);
+        pts = [...pts.slice(k2), ...pts.slice(0, k2)];
+        const pw = pts[1][0];
+        if (np.width !== void 0 && Math.abs(pw - w) > 0.05) warnings.push(`${where(np, i)}: \`width\` is ${fmt(w)} mm but \`points\` gives a fold line of ${fmt(pw)} mm; using the points.`);
+        if (pts.some((q) => q[1] < -0.01)) {
+          errors.push(`${where(np, i)}: some points have y < 0, so the panel would reach back over its parent. Points grow toward +y, away from the fold.`);
+          return void 0;
+        }
+        pts = pts.map((q) => [q[0] + at, q[1]]);
+      }
+      if (!isSimple(pts)) {
+        errors.push(`${where(np, i)}: the outline in \`points\` crosses itself. List the points in order around the panel.`);
+        return void 0;
+      }
+      return pts;
+    }
+    if (np.sides !== void 0) {
+      if (!Number.isInteger(np.sides) || np.sides < 3 || np.sides > 24) {
+        errors.push(`${where(np, i)}: \`sides\` must be a whole number from 3 to 24.`);
+        return void 0;
+      }
+      const n = np.sides;
+      const R = w / (2 * Math.sin(Math.PI / n));
+      const apo = w / (2 * Math.tan(Math.PI / n));
+      const C = [at + w / 2, apo];
+      const out = [];
+      for (let j = 0; j < n; j++) {
+        const phi = -Math.PI / 2 - Math.PI / n + j * 2 * Math.PI / n;
+        out.push([C[0] + R * Math.cos(phi), C[1] + R * Math.sin(phi)]);
+      }
+      return out;
+    }
+    if (!isNum(np.height) || np.height <= 0) {
+      errors.push(`${where(np, i)}: give its \`height\` (mm, away from the fold line), or a shape with \`sides\` or \`points\`.`);
+      return void 0;
+    }
+    const h = np.height;
+    const ts = np.taperStart ?? np.taper ?? 0, te = np.taperEnd ?? np.taper ?? 0;
+    if (ts + te >= w - 0.5) {
+      errors.push(`${where(np, i)}: the tapers (${fmt(ts)} + ${fmt(te)} mm) leave no far edge on a ${fmt(w)} mm wide panel. Use smaller tapers, or \`points\` for a triangle.`);
+      return void 0;
+    }
+    return [[at, 0], [at + w, 0], [at + w - te, h], [at + ts, h]];
+  };
+  const rounded = (np, i, base, far) => {
+    if (!np.round) return base;
+    if (base.length !== 4 || np.points || np.sides) {
+      warnings.push(`${where(np, i)}: \`round\` only works on 4-sided panels; ignored.`);
+      return base;
+    }
+    return fillet(base, far, np.round);
+  };
+  function buildRoot(np, i) {
+    const w = np.width;
+    if (!np.points && (!isNum(w) || w <= 0)) {
+      errors.push(`${where(np, i)} is a first panel: give its \`width\` and \`height\` in mm (or \`points\`).`);
+      return void 0;
+    }
+    let base = shapeFrom(np, i, 0, w ?? 0, true);
+    if (!base) return void 0;
+    if (signedArea2(base) < 0) base = [...base].reverse();
+    base = base.map((q) => [r3(q[0]), r3(q[1])]);
+    return { net: np, index: i, outline: rounded(np, i, base, [2, 3]), base, alias: directionNames(base) };
+  }
+  function buildChild(np, i, parent) {
+    const pname = parent.net.id;
+    const edgeName = np.edge;
+    const list2 = edgeNames(parent).join(", ");
+    if (typeof edgeName !== "string") {
+      errors.push(`${where(np, i)}: say which \`edge\` of "${pname}" it folds along: ${list2}.`);
+      return void 0;
+    }
+    const seg = edgeSegment(parent, edgeName);
+    if (!seg) {
+      errors.push(`${where(np, i)}: "${pname}" has no edge "${edgeName}". Its edges are ${list2}.`);
+      return void 0;
+    }
+    const [P2, Q] = seg;
+    const d = sub2(Q, P2);
+    const n = norm2([d[1], -d[0]]);
+    const startAtP = Math.abs(P2[0] - Q[0]) > 0.01 ? P2[0] < Q[0] : P2[1] < Q[1];
+    const S = startAtP ? P2 : Q, E = startAtP ? Q : P2;
+    const u = norm2(sub2(E, S));
+    const L = dist2(S, E);
+    const at = np.at ?? np.insetStart ?? np.inset ?? 0;
+    const w = np.width ?? L - at - (np.insetEnd ?? np.inset ?? 0);
+    if (at < -0.01) {
+      errors.push(`${where(np, i)}: \`at\` cannot be negative.`);
+      return void 0;
+    }
+    if (w <= 0.5) {
+      errors.push(`${where(np, i)}: no room left on edge ${pname}.${edgeName} (${fmt(L)} mm long) after the insets.`);
+      return void 0;
+    }
+    if (at + w > L + 0.05) {
+      errors.push(`${where(np, i)}: it is ${fmt(w)} mm wide starting ${fmt(at)} mm along ${pname}.${edgeName}, but that edge is only ${fmt(L)} mm long. A fold line cannot be longer than the edge it sits on.`);
+      return void 0;
+    }
+    const local = shapeFrom(np, i, at, w, false);
+    if (!local) return void 0;
+    const toWorld = (q) => {
+      const v = add2(S, add2(scale2(u, q[0]), scale2(n, q[1])));
+      return [r3(v[0]), r3(v[1])];
+    };
+    let base = local.map(toWorld);
+    if (signedArea2(base) < 0) base = [base[1], base[0], ...base.slice(2).reverse()];
+    return { net: np, index: i, outline: rounded(np, i, base, [2, 3]), base, alias: directionNames(base) };
+  }
+  for (const id of byId.keys()) build3(id);
+  if (errors.length) return fail2();
+  const roots = [...built.values()].filter((b) => b.net.on === void 0);
+  const pieceOf = (b) => {
+    let cur = b;
+    while (cur.net.on !== void 0) cur = built.get(cur.net.on);
+    return cur.net.piece ?? "main";
+  };
+  const pieceIds = [...new Set(roots.map((r) => r.net.piece ?? "main"))];
+  for (const pid of pieceIds) {
+    const rs = roots.filter((r) => (r.net.piece ?? "main") === pid);
+    if (rs.length > 1) errors.push(`Piece "${pid}" has ${rs.length} panels with no \`on\` (${rs.map((r) => r.net.id).join(", ")}). Each piece of board starts from exactly one panel; give the others an \`on\`, or a different \`piece\`.`);
+  }
+  for (const pc of net.pieces ?? []) if (!pieceIds.includes(pc.id)) errors.push(`pieces: "${pc.id}" has no first panel. Set \`piece: "${pc.id}"\` on the panel it starts from.`);
+  if (errors.length) return fail2();
+  let cursor = 0;
+  for (const pid of pieceIds) {
+    const members = [...built.values()].filter((b) => pieceOf(b) === pid);
+    const xs = members.flatMap((b) => b.outline.map((q) => q[0]));
+    const ys = members.flatMap((b) => b.outline.map((q) => q[1]));
+    const dx = cursor - Math.min(...xs), dy = -Math.min(...ys);
+    for (const b of members) {
+      b.outline = b.outline.map((q) => [r3(q[0] + dx), r3(q[1] + dy)]);
+      b.base = b.base.map((q) => [r3(q[0] + dx), r3(q[1] + dy)]);
+    }
+    cursor += Math.max(...xs) - Math.min(...xs) + 10;
+  }
+  const stepOf = /* @__PURE__ */ new Map();
+  const steps = [];
+  const children = [...built.values()].filter((b) => b.net.on !== void 0);
+  if (net.steps?.length) {
+    net.steps.forEach((s, k) => {
+      if (!s || typeof s.say !== "string" || !Array.isArray(s.folds)) {
+        errors.push(`steps[${k}] needs \`say\` (a sentence) and \`folds\` (panel ids).`);
+        return;
+      }
+      steps.push({ n: steps.length + 1, label: s.say.trim() || `Step ${k + 1}` });
+      for (const id of s.folds) {
+        const b = built.get(id);
+        if (!b) {
+          errors.push(`steps[${k}] folds unknown panel "${id}".`);
+          continue;
+        }
+        if (b.net.on === void 0) {
+          warnings.push(`steps[${k}]: "${id}" is a first panel and does not fold; left out.`);
+          continue;
+        }
+        if (stepOf.has(id)) warnings.push(`steps[${k}]: "${id}" already folds in step ${stepOf.get(id)}; kept there.`);
+        else stepOf.set(id, steps.length);
+      }
+    });
+    const missing = children.filter((b) => !stepOf.has(b.net.id));
+    if (missing.length) {
+      steps.push({ n: steps.length + 1, label: "Fold the remaining panels" });
+      for (const b of missing) stepOf.set(b.net.id, steps.length);
+      warnings.push(`No step folds ${missing.map((b) => b.net.id).join(", ")}; they were put in a last step. List every folding panel in \`steps\` so the step-by-step guide reads well.`);
+    }
+  } else if (children.length) {
+    const depth = (b) => b.net.on === void 0 ? 0 : 1 + depth(built.get(b.net.on));
+    const glue2 = children.filter((b) => b.net.glueTo);
+    if (glue2.length) {
+      steps.push({ n: 1, label: glue2.length > 1 ? "Fold the glue flaps" : "Fold the glue flap" });
+      for (const b of glue2) stepOf.set(b.net.id, 1);
+    }
+    const rest = children.filter((b) => !stepOf.has(b.net.id));
+    const levels = [...new Set(rest.map(depth))].sort((a, b) => a - b);
+    for (const lv of levels) {
+      const these = rest.filter((b) => depth(b) === lv);
+      steps.push({ n: steps.length + 1, label: `Fold ${listNames(these.map((b) => labelOf(b.net)))}` });
+      for (const b of these) stepOf.set(b.net.id, steps.length);
+    }
+    warnings.push("No `steps` given, so the assembly order was guessed (glue flaps first, then outward from the first panel). Add `steps` with one short sentence each for a clear step-by-step guide.");
+  }
+  if (errors.length) return fail2();
+  const order = /* @__PURE__ */ new Map();
+  (net.steps ?? []).forEach((s) => (s?.folds ?? []).forEach((id, k) => {
+    if (!order.has(id)) order.set(id, k);
+  }));
+  const rank = (b) => [b.net.on === void 0 ? 0 : stepOf.get(b.net.id) ?? 999, order.get(b.net.id) ?? b.index, b.index];
+  const panels = [...built.values()].sort((a, b) => {
+    const ra = rank(a), rb = rank(b);
+    return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2];
+  }).map((b) => {
+    const np = b.net;
+    const role = np.role ?? (np.glueTo ? "glue" : "wall");
+    const panel = { id: np.id, label: labelOf(np), role, piece: pieceOf(b), outline: b.outline };
+    if (np.on !== void 0) {
+      panel.parent = np.on;
+      panel.hinge = { a: b.base[0], b: b.base[1] };
+      panel.angle = np.fold ?? 90;
+      panel.step = stepOf.get(np.id) ?? 1;
+    }
+    const layer = np.layer ?? (role === "glue" ? 1 : void 0);
+    if (layer !== void 0) panel.layer = layer;
+    return panel;
+  });
+  const glue = [];
+  for (const b of built.values()) {
+    const g = b.net.glueTo;
+    if (g === void 0) continue;
+    if (!built.has(g)) errors.push(`${where(b.net, b.index)}: glued to unknown panel "${g}".`);
+    else if (g === b.net.id) errors.push(`${where(b.net, b.index)}: a flap cannot be glued to itself.`);
+    else glue.push({ flap: b.net.id, target: g });
+  }
+  const seams = [];
+  (net.seams ?? []).forEach((s, k) => {
+    const pair = Array.isArray(s) ? { a: s[0], b: s[1], label: void 0 } : s;
+    const refs = [pair?.a, pair?.b].map((ref) => {
+      if (typeof ref !== "string" || !ref.includes(".")) {
+        errors.push(`seams[${k}]: write each edge as "panel.edge", e.g. "back.right".`);
+        return void 0;
+      }
+      const [pid, ename] = ref.split(".");
+      const b = built.get(pid);
+      if (!b) {
+        errors.push(`seams[${k}]: unknown panel "${pid}".`);
+        return void 0;
+      }
+      const seg = edgeSegment(b, ename);
+      if (!seg) {
+        errors.push(`seams[${k}]: "${pid}" has no edge "${ename}". Its edges are ${edgeNames(b).join(", ")}.`);
+        return void 0;
+      }
+      return { panel: pid, a: seg[0], b: seg[1] };
+    });
+    if (refs[0] && refs[1]) seams.push({ label: pair.label ?? `${pair.a} meets ${pair.b}`, a: refs[0], b: refs[1] });
+  });
+  if (errors.length) return fail2();
+  const pieceMeta = new Map((net.pieces ?? []).map((p) => [p.id, p]));
+  const pieces = pieceIds.map((id) => ({
+    id,
+    label: pieceMeta.get(id)?.label ?? (pieceIds.length === 1 ? net.name : id),
+    root: roots.find((r) => (r.net.piece ?? "main") === id).net.id
+  }));
+  const expect = {};
+  for (const id of pieceIds) {
+    const m = pieceMeta.get(id);
+    const size = m?.size ?? (pieceIds.length === 1 ? net.size : void 0);
+    const faces = m?.closedSides ?? (pieceIds.length === 1 ? net.closedSides : void 0);
+    if (size !== void 0 && !(Array.isArray(size) && size.length === 3 && size.every(isNum))) errors.push(`size must be three numbers in mm, e.g. [60, 40, 100].`);
+    const e = {};
+    if (size) e.bbox = size;
+    if (faces !== void 0) e.faces = faces;
+    if (size || faces !== void 0) expect[id] = e;
+  }
+  if (errors.length) return fail2();
+  if (net.front !== void 0 && !built.has(net.front)) warnings.push(`front: unknown panel "${net.front}"; ignored.`);
+  const pattern = {
+    format: PATTERN_FORMAT,
+    name: String(net.name ?? "Custom box"),
+    template: "free",
+    units: "mm",
+    material: { name: "board", thickness, finish },
+    panels,
+    seams,
+    glue,
+    pieces,
+    steps,
+    expect: Object.keys(expect).length ? expect : void 0,
+    view: net.front && built.has(net.front) ? { front: net.front } : void 0,
+    notes: net.notes?.length ? net.notes.map(String) : void 0
+  };
+  return { pattern, errors, warnings, edges, nameEdge };
+}
+function distPointSeg(p, a, b) {
+  const ab = sub2(b, a), l2 = dot2(ab, ab);
+  const t = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, dot2(sub2(p, a), ab) / l2));
+  return dist2(p, add2(a, scale2(ab, t)));
+}
+function edgeSegment(b, name) {
+  let k = b.alias.get(name) ?? -1;
+  if (k < 0 && /^e\d+$/.test(name)) k = Number(name.slice(1));
+  if (k < 0 || k >= b.base.length) return void 0;
+  const A = b.base[k], B = b.base[(k + 1) % b.base.length];
+  if (b.outline === b.base) return [A, B];
+  const d = sub2(B, A), L = Math.hypot(d[0], d[1]);
+  let best, bestLen = 0;
+  const o = b.outline;
+  for (let i = 0; i < o.length; i++) {
+    const p = o[i], q = o[(i + 1) % o.length];
+    const off = (x) => Math.abs(cross2(d, sub2(x, A))) / L;
+    if (off(p) > 0.01 || off(q) > 0.01) continue;
+    if (dot2(sub2(q, p), d) <= 0) continue;
+    const len = dist2(p, q);
+    if (len > bestLen) {
+      bestLen = len;
+      best = [p, q];
+    }
+  }
+  return best;
+}
+var labelOf = (np) => np.label ?? np.id.replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+function listNames(xs) {
+  if (xs.length <= 1) return xs.join("");
+  return `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+}
+
+// src/edges.ts
+var STRUCTURAL2 = /* @__PURE__ */ new Set(["wall", "base", "lid", "header"]);
+function cutEdges(p, panel) {
+  const thickness = p.material.thickness;
+  const hinges = p.panels.filter((x) => x.hinge && (x.id === panel.id || x.parent === panel.id)).map((x) => x.hinge);
+  const out = [];
+  const o = panel.outline;
+  for (let i = 0; i < o.length; i++) {
+    const a = o[i], b = o[(i + 1) % o.length];
+    const d = sub2(b, a), L2 = dot2(d, d);
+    if (L2 < 1e-6) continue;
+    const L = Math.sqrt(L2);
+    let parts = [[0, 1]];
+    for (const h of hinges) {
+      if (Math.abs(cross2(d, sub2(h.a, a))) / L > 0.01 || Math.abs(cross2(d, sub2(h.b, a))) / L > 0.01) continue;
+      let t0 = dot2(sub2(h.a, a), d) / L2, t1 = dot2(sub2(h.b, a), d) / L2;
+      if (t0 > t1) [t0, t1] = [t1, t0];
+      parts = parts.flatMap(([s, e]) => t1 <= s || t0 >= e ? [[s, e]] : [...t0 > s ? [[s, t0]] : [], ...t1 < e ? [[t1, e]] : []]);
+    }
+    for (const [s, e] of parts) if ((e - s) * L > 3 + 2 * thickness) out.push([[a[0] + d[0] * s, a[1] + d[1] * s], [a[0] + d[0] * e, a[1] + d[1] * e]]);
+  }
+  return out;
+}
+var distToLine = (p, a, u) => len3(cross3(sub3(p, a), u));
+function edgeReport(p, name = (id) => id) {
+  const T = transforms(p, ASSEMBLED);
+  const t = p.material.thickness;
+  const meetTol = Math.max(0.6, 1.6 * t);
+  const edges = [];
+  for (const panel of p.panels) {
+    if (!STRUCTURAL2.has(panel.role)) continue;
+    const m = T.get(panel.id);
+    for (const [a, b] of cutEdges(p, panel)) edges.push({ panel, a, b, A: applyAffine(m, to3(a)), B: applyAffine(m, to3(b)) });
+  }
+  const nCut = edges.length;
+  for (const panel of p.panels) {
+    if (!panel.hinge || !panel.parent) continue;
+    const parent = p.panels.find((x) => x.id === panel.parent);
+    if (!STRUCTURAL2.has(panel.role) && !(parent && STRUCTURAL2.has(parent.role))) continue;
+    const m = T.get(panel.id);
+    edges.push({ panel: parent ?? panel, a: panel.hinge.a, b: panel.hinge.b, A: applyAffine(m, to3(panel.hinge.a)), B: applyAffine(m, to3(panel.hinge.b)) });
+  }
+  const meeting = [];
+  const issues = [];
+  const met = /* @__PURE__ */ new Set();
+  const near = [];
+  for (let i = 0; i < edges.length; i++) {
+    for (let j = i + 1; j < edges.length; j++) {
+      const E = edges[i], G = edges[j];
+      if (i >= nCut && j >= nCut) continue;
+      if (E.panel.id === G.panel.id || E.panel.piece !== G.panel.piece) continue;
+      const dE = sub3(E.B, E.A), LE = len3(dE);
+      const dG = sub3(G.B, G.A), LG = len3(dG);
+      if (LE < 1e-6 || LG < 1e-6) continue;
+      const u = scale3(dE, 1 / LE);
+      if (len3(cross3(u, scale3(dG, 1 / LG))) > 0.06) continue;
+      let s0 = dot3(sub3(G.A, E.A), u), s1 = dot3(sub3(G.B, E.A), u);
+      if (s0 > s1) [s0, s1] = [s1, s0];
+      const ov = Math.min(LE, s1) - Math.max(0, s0);
+      if (ov < Math.max(3, 0.5 * Math.min(LE, LG))) continue;
+      const gap = Math.max(distToLine(G.A, E.A, u), distToLine(G.B, E.A, u));
+      if (gap <= meetTol) {
+        met.add(i);
+        met.add(j);
+        if (j < nCut) meeting.push([name(E.panel.id, E.a, E.b), name(G.panel.id, G.a, G.b)]);
+      } else if (gap < 12) near.push({ i, j, gap });
+    }
+  }
+  for (const { i, j, gap } of near) {
+    if (j >= nCut ? met.has(i) : met.has(i) && met.has(j)) continue;
+    const E = edges[i], G = edges[j];
+    issues.push({
+      severity: "warning",
+      code: "EDGES_ALMOST_MEET",
+      message: `${name(E.panel.id, E.a, E.b)} and ${name(G.panel.id, G.a, G.b)} end up side by side ${gap.toFixed(1)} mm apart once folded, so there is a gap between them.`,
+      panels: [E.panel.id, G.panel.id],
+      value: gap,
+      fix: "If they should close against each other, change a panel size or fold angle by about that much."
+    });
+    met.add(i);
+    met.add(j);
+  }
+  const open = edges.slice(0, nCut).map((e, k) => met.has(k) ? "" : name(e.panel.id, e.a, e.b)).filter(Boolean);
+  return { meeting, open: [...new Set(open)], issues };
+}
+
+// src/design.ts
+function designNet(input, opts = {}) {
+  const net = compileNet(input);
+  if (!net.pattern) {
+    const name = input?.name ?? "Custom box";
+    const L = [String(name), "RESULT: THE NET CANNOT BE BUILT YET. Fix these in the net and call again:", ...net.errors.map((e) => `  - ${e}`)];
+    if (net.warnings.length) L.push("", "Also:", ...net.warnings.map((w) => `  - ${w}`));
+    const built = Object.entries(net.edges);
+    if (built.length) L.push("", "Edges of the panels built so far:", ...built.map(([id, e]) => `  ${id}: ${e.join(", ")}`));
+    return { ok: false, net, text: L.join("\n") };
+  }
+  const p = net.pattern;
+  const report = validate(p, opts);
+  let edges;
+  try {
+    edges = edgeReport(p, net.nameEdge);
+  } catch {
+    edges = void 0;
+  }
+  for (const w of net.warnings) report.issues.push({ severity: "warning", code: "NET", message: w });
+  const boxy = p.panels.every((x) => !x.parent || Math.abs(Math.abs(x.angle ?? 90) - 90) < 0.5 || Math.abs(Math.abs(x.angle ?? 90) - 180) < 0.5);
+  for (const i of report.issues) if (i.code === "NOT_CLOSED") {
+    i.fix = boxy ? "A lid or wall is smaller than the side it should cover. closedSides counts the sides of the folded bounding box that are fully covered, so walls of different heights or sloped walls never close one: leave closedSides out for those." : "closedSides counts fully covered sides of the folded bounding box, which only works for boxes with square corners. Leave it out for prisms, hexagons and other angled shapes (seams and lids check those).";
+  }
+  if (edges) report.issues.push(...edges.issues);
+  const extra = [];
+  if (edges?.open.length) extra.push(`Open edges once folded (nothing closes against them): ${edges.open.slice(0, 12).join(", ")}${edges.open.length > 12 ? ", ..." : ""}. Fine for an opening, a sign of a missing panel otherwise.`);
+  extra.push("", "Panel edges, for the next change:", ...Object.entries(net.edges).map(([id, e]) => `  ${id}: ${e.join(", ")}`));
+  return { ok: report.ok, pattern: p, report, net, edges, text: reportText(p, report, {}, extra) };
 }
 
 // src/popup/index.ts
@@ -4540,7 +5234,7 @@ var V_COLORS = {
   custom: "#8b7bb5"
 };
 var SPINE_CLEARANCE = 1.5;
-var isNum = (v) => typeof v === "number" && Number.isFinite(v);
+var isNum2 = (v) => typeof v === "number" && Number.isFinite(v);
 var r22 = (x) => Math.round(x * 100) / 100;
 function resolveCard(input) {
   const errors = [];
@@ -4548,11 +5242,11 @@ function resolveCard(input) {
   if (typeof x !== "object" || Array.isArray(x)) throw new CardError(["A card must be a JSON object with `card` and `elements`."]);
   const card = { ...CARD_DEFAULTS, ...x.card ?? {} };
   for (const k of ["width", "depth", "thickness"]) {
-    if (!isNum(card[k]) || card[k] <= 0) errors.push(`card.${k} must be a positive number of mm (got ${JSON.stringify(card[k])}).`);
+    if (!isNum2(card[k]) || card[k] <= 0) errors.push(`card.${k} must be a positive number of mm (got ${JSON.stringify(card[k])}).`);
   }
-  if (isNum(card.width) && (card.width < 60 || card.width > 600)) errors.push(`card.width = ${card.width} mm: use 60 to 600 mm.`);
-  if (isNum(card.depth) && (card.depth < 40 || card.depth > 400)) errors.push(`card.depth = ${card.depth} mm: use 40 to 400 mm.`);
-  if (isNum(card.thickness) && card.thickness > 1.2) errors.push(`card.thickness = ${card.thickness} mm is too thick to fold a pop-up; use 0.2 to 0.5 mm cardstock.`);
+  if (isNum2(card.width) && (card.width < 60 || card.width > 600)) errors.push(`card.width = ${card.width} mm: use 60 to 600 mm.`);
+  if (isNum2(card.depth) && (card.depth < 40 || card.depth > 400)) errors.push(`card.depth = ${card.depth} mm: use 40 to 400 mm.`);
+  if (isNum2(card.thickness) && card.thickness > 1.2) errors.push(`card.thickness = ${card.thickness} mm is too thick to fold a pop-up; use 0.2 to 0.5 mm cardstock.`);
   if (!Array.isArray(x.elements) || !x.elements.length) errors.push("A card needs a non-empty `elements` array (steps and V-folds).");
   if (Array.isArray(x.elements) && x.elements.length > 24) errors.push(`${x.elements.length} elements is too many for one card (24 at most).`);
   const elements = [];
@@ -4563,12 +5257,12 @@ function resolveCard(input) {
       return;
     }
     if (e.type === "step") {
-      for (const k of ["x", "width", "depth", "height"]) if (!isNum(e[k])) errors.push(`${where} (step) needs a number \`${k}\` in mm.`);
-      for (const k of ["width", "depth", "height"]) if (isNum(e[k]) && e[k] <= 0) errors.push(`${where}.${k} must be positive.`);
+      for (const k of ["x", "width", "depth", "height"]) if (!isNum2(e[k])) errors.push(`${where} (step) needs a number \`${k}\` in mm.`);
+      for (const k of ["width", "depth", "height"]) if (isNum2(e[k]) && e[k] <= 0) errors.push(`${where}.${k} must be positive.`);
       const roof = e.roof ?? "flat";
       if (!ROOFS.includes(roof)) errors.push(`${where}.roof must be one of ${ROOFS.join(", ")} (got "${roof}").`);
       if (roof === "custom" && !validPoints(e.roofPoints)) errors.push(`${where}.roofPoints must be a list of [u, v] points for a custom roof.`);
-      if (e.windows !== void 0 && (!isNum(e.windows?.rows) || !isNum(e.windows?.cols) || e.windows.rows < 0 || e.windows.cols < 0 || e.windows.rows > 12 || e.windows.cols > 12))
+      if (e.windows !== void 0 && (!isNum2(e.windows?.rows) || !isNum2(e.windows?.cols) || e.windows.rows < 0 || e.windows.cols < 0 || e.windows.rows > 12 || e.windows.cols > 12))
         errors.push(`${where}.windows must be {"rows": 0-12, "cols": 0-12}.`);
       const s = {
         type: "step",
@@ -4577,7 +5271,7 @@ function resolveCard(input) {
         depth: e.depth,
         height: e.height,
         roof,
-        roofHeight: isNum(e.roofHeight) && e.roofHeight > 0 ? e.roofHeight : roof === "custom" ? 0 : autoRoof(roof, e.width, e.depth),
+        roofHeight: isNum2(e.roofHeight) && e.roofHeight > 0 ? e.roofHeight : roof === "custom" ? 0 : autoRoof(roof, e.width, e.depth),
         ...e.roofPoints ? { roofPoints: e.roofPoints } : {},
         ...e.windows ? { windows: { rows: Math.round(e.windows.rows), cols: Math.round(e.windows.cols), shape: e.windows.shape ?? "square" } } : {},
         door: !!e.door,
@@ -4586,21 +5280,21 @@ function resolveCard(input) {
       };
       elements.push(s);
     } else if (e.type === "vfold") {
-      for (const k of ["at", "width", "height"]) if (!isNum(e[k])) errors.push(`${where} (vfold) needs a number \`${k}\` in mm.`);
-      for (const k of ["width", "height"]) if (isNum(e[k]) && e[k] <= 0) errors.push(`${where}.${k} must be positive.`);
+      for (const k of ["at", "width", "height"]) if (!isNum2(e[k])) errors.push(`${where} (vfold) needs a number \`${k}\` in mm.`);
+      for (const k of ["width", "height"]) if (isNum2(e[k]) && e[k] <= 0) errors.push(`${where}.${k} must be positive.`);
       const shape = e.shape ?? "rect";
       if (!V_SHAPES.includes(shape)) errors.push(`${where}.shape must be one of ${V_SHAPES.join(", ")} (got "${shape}").`);
       if (shape === "custom" && !validPoints(e.points)) errors.push(`${where}.points must be a list of [x, y] points for a custom shape.`);
-      if (e.angle !== void 0 && !isNum(e.angle)) errors.push(`${where}.angle must be a number of degrees.`);
+      if (e.angle !== void 0 && !isNum2(e.angle)) errors.push(`${where}.angle must be a number of degrees.`);
       const s = {
         type: "vfold",
         at: e.at,
-        angle: isNum(e.angle) ? e.angle : 45,
+        angle: isNum2(e.angle) ? e.angle : 45,
         width: e.width,
         height: e.height,
         shape,
         ...e.points ? { points: e.points } : {},
-        tab: isNum(e.tab) && e.tab > 0 ? e.tab : 9,
+        tab: isNum2(e.tab) && e.tab > 0 ? e.tab : 9,
         label: e.label ? String(e.label) : `${cap(shape)} ${elements.filter((q) => q.type === "vfold").length + 1}`,
         color: e.color ? String(e.color) : V_COLORS[shape] ?? V_COLORS.custom
       };
@@ -4613,7 +5307,7 @@ function resolveCard(input) {
   return { name: x.name ? String(x.name) : "Pop-up card", card, elements };
 }
 var cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-var validPoints = (p) => Array.isArray(p) && p.length >= 3 && p.length <= 400 && p.every((q) => Array.isArray(q) && q.length === 2 && isNum(q[0]) && isNum(q[1]));
+var validPoints = (p) => Array.isArray(p) && p.length >= 3 && p.length <= 400 && p.every((q) => Array.isArray(q) && q.length === 2 && isNum2(q[0]) && isNum2(q[1]));
 function buildCard(input) {
   const spec = resolveCard(input);
   const W = spec.card.width, D = spec.card.depth, T = spec.card.thickness;
@@ -5358,12 +6052,12 @@ function writeCard(p, report, outDir, formats = ["svg", "dxf", "json", "preview"
     writeFileSync2(f2, data);
     files[key2] = f2;
   };
-  for (const fmt of formats) {
-    if (fmt === "svg") put("svg", `${base}.svg`, toSvg(p, { profile: "print" }));
-    else if (fmt === "cricut" || fmt === "laser") put(fmt, `${base}.${fmt}.svg`, toSvg(p, { profile: fmt }));
-    else if (fmt === "dxf") put("dxf", `${base}.dxf`, toDxf(p));
-    else if (fmt === "json") put("json", `${base}.card.json`, JSON.stringify(p.card.spec, null, 2));
-    else if (fmt === "preview") put("preview", `${base}.preview.html`, toCardPreviewHtml(p, report));
+  for (const fmt2 of formats) {
+    if (fmt2 === "svg") put("svg", `${base}.svg`, toSvg(p, { profile: "print" }));
+    else if (fmt2 === "cricut" || fmt2 === "laser") put(fmt2, `${base}.${fmt2}.svg`, toSvg(p, { profile: fmt2 }));
+    else if (fmt2 === "dxf") put("dxf", `${base}.dxf`, toDxf(p));
+    else if (fmt2 === "json") put("json", `${base}.card.json`, JSON.stringify(p.card.spec, null, 2));
+    else if (fmt2 === "preview") put("preview", `${base}.preview.html`, toCardPreviewHtml(p, report));
   }
   return files;
 }
@@ -5449,6 +6143,61 @@ var build2 = (a) => {
 - ${e.errors.join("\n- ")}` : e.message);
   }
 };
+var netProp = {
+  type: "object",
+  description: "The flat net, panel by panel. See the tool description.",
+  properties: {
+    name: { type: "string", description: 'What it is, e.g. "Hexagon gift box 80 mm".' },
+    thickness: { type: "number", description: "Board thickness in mm (paper 0.1, cardstock 0.3, folding carton 0.4-0.6, E-flute 1.5). Default 0.4." },
+    finish: { type: "string", enum: ["kraft", "white", "black"] },
+    panels: {
+      type: "array",
+      description: "First the panel that stays flat on the table (width + height, no `on`), then every other panel with `on` and `edge`.",
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string", description: 'Short unique name, no dots or spaces, e.g. "front", "lid-tuck".' },
+          label: { type: "string", description: 'Name shown to the person folding, e.g. "Top lid". Default: from the id.' },
+          role: { type: "string", enum: ["wall", "base", "lid", "tuck", "dust", "glue", "flap", "header"], description: 'What it does. "lid" is checked to close the opening, "tuck"/"dust" are flaps that go inside. Default "wall" ("glue" when glueTo is set).' },
+          on: { type: "string", description: "Panel it folds from. Leave out for the first panel." },
+          edge: { type: "string", description: "Edge of `on` it folds along, as drawn on the flat sheet: top, bottom, left, right (y points up the sheet). Panels without such a name use e0, e1... (listed in every result)." },
+          width: { type: "number", description: "Length along the fold line, mm. Default: the whole edge. First panel: its width." },
+          height: { type: "number", description: "How far it reaches from the fold line, mm. First panel: its height." },
+          at: { type: "number", description: "Start of the fold line, mm from the start of the edge (the end nearest the left of the sheet, or the bottom for vertical edges). Default 0." },
+          inset: { type: "number", description: "Shorten the fold line at both ends, mm (clearance for flaps). Also insetStart / insetEnd." },
+          insetStart: { type: "number" },
+          insetEnd: { type: "number" },
+          taper: { type: "number", description: "Pull the far edge in at both ends, mm (trapezoid flaps). Also taperStart / taperEnd." },
+          taperStart: { type: "number" },
+          taperEnd: { type: "number" },
+          round: { type: "number", description: "Round the two far corners, mm (tuck flaps)." },
+          sides: { type: "integer", description: "Regular polygon with this many sides, one on the fold line (hexagon lids, prism ends). `width` is the side length." },
+          points: { type: "array", items: { type: "array", items: { type: "number" } }, description: "Any shape: [x, y] points in mm, x along the fold line from its start, y away from the parent. Must include [0, 0] and [width, 0]." },
+          fold: { type: "number", description: "Fold angle in degrees, -180 to 180. 90 = right angle, 180 = flat against its parent, 60 for a hexagonal tube. Positive folds up off the table (printed side outside). Default 90." },
+          glueTo: { type: "string", description: "Glue flaps: the panel it is glued to." },
+          layer: { type: "integer", description: "Stacking where panels overlap once folded: 0 outside, 1 just inside, 2 further in. Glue flaps default to 1; tuck and dust flaps usually 1." },
+          piece: { type: "string", description: "First panel of a separate piece of board only (e.g. a lid made apart)." }
+        },
+        required: ["id"]
+      }
+    },
+    steps: { type: "array", description: "Assembly order, for the step-by-step guide. Every folding panel in one step.", items: { type: "object", properties: { say: { type: "string", description: 'One short instruction, e.g. "Fold the walls up and glue the tube".' }, folds: { type: "array", items: { type: "string" } } }, required: ["say", "folds"] } },
+    seams: { type: "array", description: 'Free edges that must meet once folded, e.g. [["left.right", "front.left"]] for the closing corner of a tube.', items: { type: "array", items: { type: "string" } } },
+    size: { type: "array", items: { type: "number" }, description: "Expected folded size between panel mid-planes, mm, any order. Checked." },
+    closedSides: { type: "integer", description: "How many sides of the folded box must be fully closed: 6 closed box, 5 open tray. Checked." },
+    front: { type: "string", description: "Panel to face the viewer in the 3D preview." }
+  },
+  required: ["name", "panels"]
+};
+var DESIGN_DESC = [
+  "Design your own box, tray, sleeve, gift box or any folded shape when no template fits, and have the engine fold it in 3D and check it.",
+  "Describe the flat net panel by panel, as you would draw it on paper: the first panel lies flat (width and height); every other panel folds `on` a panel, along one of its `edge`s (top, bottom, left, right as drawn on the sheet), reaches `height` mm from that fold and folds by `fold` degrees.",
+  "The engine computes the exact outlines, folds the net and runs every check (flat overlap, glue flaps, lids, collisions, size, closed sides, edges that should meet) and lists the open edges and each panel's edge names.",
+  "Read the result: if it is NOT READY or cannot be built, change the net as the messages say and call again. Most boxes need 2-4 rounds.",
+  "Give `steps` with one short sentence each: they become the step-by-step assembly guide in the 3D preview and in the result.",
+  'Example (open tray 80 x 60 x 30 mm): {"name": "Tray", "size": [80, 60, 30], "closedSides": 5, "panels": [{"id": "base", "width": 80, "height": 60}, {"id": "front", "on": "base", "edge": "bottom", "height": 30}, {"id": "back", "on": "base", "edge": "top", "height": 30}, {"id": "left", "on": "base", "edge": "left", "height": 30}, {"id": "right", "on": "base", "edge": "right", "height": 30}, {"id": "lf", "label": "Corner flap", "on": "left", "edge": "bottom", "height": 14, "insetEnd": 0.6, "taperEnd": 4, "glueTo": "front"}, ...], "steps": [{"say": "Fold the corner flaps in", "folds": ["lf", ...]}, {"say": "Raise the walls and glue the corners", "folds": ["front", "back", "left", "right"]}]}'
+].join(" ");
+var getNet = (a) => typeof a.net === "string" ? JSON.parse(a.net) : a.net;
 var isResult = (x) => !!x && typeof x === "object" && "content" in x;
 var listTool = {
   name: "list_box_templates",
@@ -5467,10 +6216,12 @@ var listTool = {
     ].join("\n"));
     return text(`All sizes are inside sizes in millimetres: the product must fit in them. Add a little play (1-2 mm) around the product.
 
-${lines.join("\n\n")}`, { templates: t });
+${lines.join("\n\n")}
+
+None of these fits? Design your own net with design_pattern: the engine folds and checks it the same way.`, { templates: t });
   }
 };
-var CHECK_DESC = "Fold any pattern (a template result you edited, or one you wrote yourself: panels with outlines in mm, a parent panel, a fold line and an angle each) and report every problem with a fix. Use it to design custom shapes: edit the JSON, check, repeat until it folds correctly.";
+var CHECK_DESC = "Fold a full pattern JSON (a make_box or design_pattern result you edited by hand: panels with exact outlines in mm, a parent panel, a fold line and an angle each) and report every problem with a fix. To design a new shape, design_pattern is much easier: you describe panels by size and the engine computes the outlines.";
 var MAKE_DESC = "Build a box from a template and its sizes, fold it in 3D to check it (fold lines, closing edges, glue flaps, lids, collisions, size, closed sides, sheet size), and return the cut files and an animated 3D preview. Read the result: if it says NOT READY, change the parameters as the fixes suggest and call again.";
 function localTools(defaultOut) {
   const getPattern = (a) => {
@@ -5491,6 +6242,23 @@ function localTools(defaultOut) {
         const report = validate(p, { sheet: parseSheet(a.sheet) });
         const files = writePattern(p, report, a.out_dir ? resolve3(a.out_dir) : defaultOut(), getFormats(a.formats), a.name);
         return text(reportText(p, report, files), { ok: report.ok, report, files });
+      }
+    },
+    {
+      name: "design_pattern",
+      title: "Design a custom box",
+      description: DESIGN_DESC + " Files are written to out_dir once it folds correctly (or when write_anyway is true).",
+      inputSchema: { type: "object", properties: { net: netProp, sheet: sheetProp, formats: formatsProp("svg, dxf, json, preview"), out_dir: { type: "string", description: "Folder for the files. Default: ./fold-engine-output (or $FOLD_ENGINE_OUT)." }, write_anyway: { type: "boolean", description: "Write the files even when the check finds problems." } }, required: ["net"] },
+      run(a) {
+        const d = designNet(getNet(a), { sheet: parseSheet(a.sheet) });
+        if (!d.pattern || !d.report) return { content: [{ type: "text", text: d.text }], structuredContent: { ok: false, errors: d.net.errors, edges: d.net.edges }, isError: false };
+        const files = d.ok || a.write_anyway ? writePattern(d.pattern, d.report, a.out_dir ? resolve3(a.out_dir) : defaultOut(), getFormats(a.formats)) : {};
+        const fk = Object.entries(files);
+        const tail = fk.length ? `
+
+Files:
+${fk.map(([k, v]) => `  ${v}  (${k})`).join("\n")}` : d.ok ? "" : "\n\nNo files written until it folds correctly.";
+        return text(d.text + tail, { ok: d.ok, report: d.report, files, edges: d.net.edges, pattern: d.pattern });
       }
     },
     {

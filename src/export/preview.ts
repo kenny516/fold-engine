@@ -106,7 +106,37 @@ body.show-dieline #dieline { transform: none; }
 .dl-foot button { flex: 1; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 13.5px; }
 .dl-foot button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
 .hint { position: fixed; left: 40px; bottom: 40px; font-size: 12px; color: var(--muted); }
-@media (max-width: 700px) { header { left: 20px; top: 20px; max-width: 70vw; } h1 { font-size: 22px; } .top-right { right: 16px; top: 18px; } .hint { display: none; } .sub { white-space: normal; } }
+.hint .steps-only, body.mode-steps .hint .play-only { display: none; } body.mode-steps .hint .steps-only { display: inline; }
+.mode { background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 999px; padding: 3px; height: 36px; }
+.mode button { border-radius: 999px; padding: 0 13px; height: 28px; }
+.mode button.on { background: var(--ink); color: #fff; }
+.mode button.on:hover { background: var(--ink); color: #fff; }
+body.mode-steps .dock { display: none; }
+#guide { display: none; position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); padding: 18px 20px 16px; border-radius: 22px;
+  border: 1px solid var(--line); background: var(--card); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 20px 60px -28px rgba(40,30,20,.45); }
+body.mode-steps #guide { display: block; }
+.g-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#g-count { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+#g-replay { border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 550; padding: 4px 2px; }
+#g-replay:hover { color: var(--ink); }
+#g-title { margin: 8px 0 6px; font-size: 19px; line-height: 1.25; letter-spacing: -.015em; font-weight: 650; }
+#g-actions { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; color: #3d3833; min-height: 42px; }
+#g-actions li + li { margin-top: 3px; } #g-actions:empty { min-height: 0; }
+.g-foot { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+#g-dots { flex: 1; display: flex; gap: 4px; min-width: 0; }
+#g-dots button { flex: 1; height: 18px; border: 0; padding: 0; background: transparent; position: relative; min-width: 6px; }
+#g-dots button::after { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 4px; background: rgba(28,26,23,.12); transition: background .2s; }
+#g-dots button.done::after { background: rgba(28,26,23,.55); }
+#g-dots button.now::after { background: #1a94cf; }
+.g-nav { display: flex; gap: 8px; flex: none; }
+.g-nav button { height: 38px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 13.5px; padding: 0 16px; }
+.g-nav button:disabled { opacity: .4; cursor: default; }
+#g-next { background: var(--ink); color: #fff; border-color: var(--ink); min-width: 84px; }
+@media (max-width: 700px) { header { left: 20px; top: 20px; max-width: 70vw; } h1 { font-size: 22px; } .top-right { right: 16px; top: 18px; } .hint { display: none; } .sub { white-space: normal; }
+  #guide { bottom: 12px; padding: 14px 16px 12px; border-radius: 18px; } #g-title { font-size: 17px; } #g-actions { font-size: 13.5px; } }
+@media (max-width: 560px) { .top-right { left: 16px; right: 16px; top: 112px; gap: 6px; justify-content: space-between; }
+  .pill, .mode button { font-size: 12.5px; white-space: nowrap; } .pill { padding: 0 12px; } .mode button { padding: 0 10px; }
+  #badge-text { display: none; } #badge::after { content: "Checks"; } }
 </style>
 </head>
 <body>
@@ -117,6 +147,7 @@ body.show-dieline #dieline { transform: none; }
   <div class="sub">${esc(sub)}</div>
 </header>
 <div class="top-right">
+  <div class="seg mode" role="group" aria-label="View"><button id="mode-play" class="on" aria-pressed="true">Animation</button><button id="mode-steps" aria-pressed="false">Step by step</button></div>
   <button id="badge" class="pill"><span class="dot"></span><span id="badge-text"></span></button>
   <button id="dieline-btn" class="pill">Dieline</button>
 </div>
@@ -126,7 +157,13 @@ body.show-dieline #dieline { transform: none; }
   <div><div class="meta"><span id="step-count"></span><span id="step-label"></span></div><div class="track"><div id="ticks"></div><input id="scrub" type="range" min="0" step="0.001" value="0"></div></div>
   <div class="seg"><button id="to-flat">Flat</button><button id="to-folded">Folded</button></div>
 </div>
-<div class="hint">Drag to orbit · scroll to zoom · space to play</div>
+<div id="guide" aria-live="polite">
+  <div class="g-top"><span id="g-count"></span><button id="g-replay">Replay step</button></div>
+  <div id="g-title"></div>
+  <ul id="g-actions"></ul>
+  <div class="g-foot"><div id="g-dots"></div><div class="g-nav"><button id="g-prev">Back</button><button id="g-next">Next</button></div></div>
+</div>
+<div class="hint"><span class="play-only">Drag to orbit · scroll to zoom · space to play</span><span class="steps-only">Drag to orbit · ← → to change step</span></div>
 <aside id="dieline">
   <div class="dl-head"><div><h2>Dieline</h2><p>${esc(`${report.measurements.sheet.width} × ${report.measurements.sheet.height} mm · cut ${Math.round(report.measurements.cutLength)} mm · fold ${Math.round(report.measurements.creaseLength)} mm`)}</p></div><button id="dieline-close" aria-label="Close">✕</button></div>
   <div id="dieline-art"></div>

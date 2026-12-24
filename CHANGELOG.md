@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Your own nets: `design_pattern` (MCP), `fold-engine design` and `fold-engine nets` (CLI). A box is described panel by panel with sheet-direction edge names; the engine computes the outlines, folds the net and runs every check, then reports open edges, edges that almost meet (with the gap), and each panel's edge names. Errors in the net itself name the panel and the fix.
+- Step-by-step assembly: generated instructions for every step of every box ("Fold the four corner glue flaps in to a right angle. Glue them to the inside of the front and the back."), in reports and in a new step-by-step mode of the 3D preview (`?mode=steps`) and of the online workshop: one step at a time, the model held still, the folding panels outlined in blue and the camera turned toward them.
+- Clearer checker messages: a stacking clash says which panel to move and to which layer; closed sides are explained for shapes they do not fit.
+
 ## 0.2.0 (unreleased)
 
 - Pop-up cards: blocks cut from the card (kirigami parallel folds, seen at 90°) with 8 roof shapes, windows and doors, and V-folds glued across the spine (seen at 180°) with 8 silhouettes or a custom outline.

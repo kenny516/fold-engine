@@ -12,7 +12,7 @@ test("the plugin's MCP server speaks MCP and writes checked files", async () => 
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ["server/fold-engine-mcp.js"], env: { ...process.env, FOLD_ENGINE_OUT: out } as Record<string, string> }));
   try {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ["check_pattern", "export_pattern", "list_box_templates", "list_popup_parts", "make_box", "make_popup_card"]);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ["check_pattern", "design_pattern", "export_pattern", "list_box_templates", "list_popup_parts", "make_box", "make_popup_card"]);
     const made: any = await client.callTool({ name: "make_box", arguments: { template: "drawer", params: { length: 90 }, formats: ["svg", "json", "preview"] } });
     assert.match(made.content[0].text, /RESULT: folds correctly/);
     assert.equal(made.structuredContent.ok, true);
