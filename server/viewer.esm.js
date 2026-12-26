@@ -2855,7 +2855,7 @@ function inside(poly, q) {
   return c;
 }
 var same = (a, b) => a.r.every((x, i) => Math.abs(x - b.r[i]) < 1e-6) && a.t.every((x, i) => Math.abs(x - b.t[i]) < 1e-4);
-function tipPoint(panel, minPast) {
+function guidePoint(panel, lift, T2) {
   if (!panel.hinge) return null;
   const { a, b } = panel.hinge;
   const ax = sub2(b, a);
@@ -2867,22 +2867,21 @@ function tipPoint(panel, minPast) {
   let reach = 0;
   for (const q of panel.outline) reach = Math.max(reach, (q[0] - a[0]) * n[0] + (q[1] - a[1]) * n[1]);
   if (reach < 1e-3) return null;
-  const past = Math.max(3, Math.min(14, Math.max(reach * 0.16, minPast)));
-  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  return { at: to3([m[0] + n[0] * (reach + past), m[1] + n[1] * (reach + past)]), reach };
+  const u2 = [ax[0] / L, ax[1] / L];
+  let lo = Infinity, hi2 = -Infinity;
+  for (const q of panel.outline) {
+    const t = (q[0] - a[0]) * u2[0] + (q[1] - a[1]) * u2[1];
+    lo = Math.min(lo, t);
+    hi2 = Math.max(hi2, t);
+  }
+  const along = (lo + hi2) / 2, out = reach * 0.72;
+  const z = -(panel.layer ?? 0) * T2 * 1.02 + Math.max(lift, reach * 0.07);
+  return { at: [a[0] + u2[0] * along + n[0] * out, a[1] + u2[1] * along + n[1] * out, z], reach };
 }
 function stepCues(p) {
   const T2 = p.material.thickness;
   const byId = new Map(p.panels.map((x) => [x.id, x]));
   const centers = new Map(p.panels.map((x) => [x.id, centroid(x.outline)]));
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const x of p.panels) for (const q of x.outline) {
-    x0 = Math.min(x0, q[0]);
-    y0 = Math.min(y0, q[1]);
-    x1 = Math.max(x1, q[0]);
-    y1 = Math.max(y1, q[1]);
-  }
-  const minPast = Math.hypot(x1 - x0, y1 - y0) * 0.03;
   const mid = (x) => -((x.layer ?? 0) * T2 * 1.02) - T2 / 2;
   return p.steps.map((st) => {
     const n = st.n;
@@ -2894,7 +2893,7 @@ function stepCues(p) {
     for (const x of folding) {
       const parent = byId.get(x.parent);
       if (parent && parent.parent && (parent.step ?? 1) === n && parent.angle) continue;
-      const tip = tipPoint(x, minPast);
+      const tip = guidePoint(x, 2.5, T2);
       if (!tip) continue;
       const path = [];
       for (let i = 0; i <= SAMPLES; i++) {
@@ -3262,7 +3261,7 @@ function flatArrow(path, reach, onTop = false) {
   let len = 0;
   for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
   if (len < 4) return null;
-  const w = Math.max(1.1, Math.min(3.2, 0.42 * Math.sqrt(reach)));
+  const w = Math.max(1.5, Math.min(3.4, 0.48 * Math.sqrt(reach)));
   const headLen = Math.min(w * 3.4, len * 0.4), headW = w * 2.7;
   const curve = new THREE.CatmullRomCurve3(path);
   const t0 = Math.min(0.06, 3 / len), t1 = 1 - headLen / len;
@@ -3439,9 +3438,31 @@ function updateCues(x) {
   }
 }
 function withArrows(box) {
-  if (mode !== "steps" || !cur || !CUES[cur - 1]?.arrows.length) return box;
-  const b = box.clone();
-  for (const a of CUES[cur - 1].arrows) for (const q of a.path) b.expandByPoint(new THREE.Vector3(q[0], q[1], q[2]).applyMatrix4(cueRoot.matrix));
+  if (mode !== "steps" || !cur) return box;
+  if (CUES[cur - 1]?.arrows.some((a) => a.kind === "slide")) {
+    const b2 = box.clone();
+    for (const a of CUES[cur - 1].arrows) for (const q of a.path) b2.expandByPoint(new THREE.Vector3(q[0], q[1], q[2]).applyMatrix4(cueRoot.matrix));
+    return b2;
+  }
+  const b = new THREE.Box3();
+  const v = new THREE.Vector3();
+  for (const id of highlighted) {
+    const mesh = meshes.get(id), panel = P.panels.find((x) => x.id === id);
+    if (!mesh || !panel) continue;
+    for (const q of panel.outline) b.expandByPoint(v.set(q[0], q[1], 0).applyMatrix4(mesh.matrix));
+  }
+  for (const a of CUES[cur - 1]?.arrows ?? []) for (const q of a.path) b.expandByPoint(v.set(q[0], q[1], q[2]).applyMatrix4(cueRoot.matrix));
+  if (b.isEmpty()) return box;
+  const full = box.clone().union(b).getSize(new THREE.Vector3()).length();
+  const size = b.getSize(new THREE.Vector3()).length();
+  const want = Math.min(full, Math.max(size * 1.5, full * 0.45));
+  if (size < want) {
+    const c = b.getCenter(new THREE.Vector3());
+    const k = want / Math.max(size, 1e-3);
+    b.min.sub(c).multiplyScalar(k).add(c);
+    b.max.sub(c).multiplyScalar(k).add(c);
+    b.min.y = Math.max(b.min.y, 0);
+  }
   return b;
 }
 var toM4 = (a) => new THREE.Matrix4().set(a.r[0], a.r[1], a.r[2], a.t[0], a.r[3], a.r[4], a.r[5], a.t[1], a.r[6], a.r[7], a.r[8], a.t[2], 0, 0, 0, 1);
@@ -3699,7 +3720,7 @@ function aimAt(n) {
     m.add(mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrix));
     k++;
     const panel = P.panels.find((x) => x.id === id);
-    if (panel.role === "tuck") continue;
+    if (CUES[n - 1]?.xray.includes(id)) continue;
     nrm.add(new THREE.Vector3(0, 0, 1).transformDirection(mesh.matrix));
     faces++;
     if (panel.hinge) {
@@ -3715,7 +3736,7 @@ function aimAt(n) {
   if (faces && hn.length() > 0.5 * faces && Math.abs(nrm.y) < hn.length() * 1.5) {
     const ax = axis.length() > 0.3 ? axis.normalize().multiplyScalar(0.75) : new THREE.Vector3();
     const dir2 = hn.normalize().add(ax).add(base.multiplyScalar(0.28)).normalize();
-    dir2.y = (CUES[n - 1]?.xray.length ?? 0) > 0 ? 0.58 : 0.34;
+    dir2.y = (CUES[n - 1]?.xray.length ?? 0) > 0 ? 0.58 : 0.24;
     viewDir.copy(dir2.normalize());
     pose(u);
     return;

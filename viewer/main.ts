@@ -209,7 +209,7 @@ function flatArrow(path: THREE.Vector3[], reach: number, onTop = false) {
   let len = 0;
   for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
   if (len < 4) return null;
-  const w = Math.max(1.1, Math.min(3.2, 0.42 * Math.sqrt(reach))); // band width, mm
+  const w = Math.max(1.5, Math.min(3.4, 0.48 * Math.sqrt(reach))); // band width, mm
   const headLen = Math.min(w * 3.4, len * 0.4), headW = w * 2.7;
   const curve = new THREE.CatmullRomCurve3(path);
   const t0 = Math.min(0.06, 3 / len), t1 = 1 - headLen / len;
@@ -357,9 +357,33 @@ function updateCues(x: number) {
 }
 /** In step-by-step mode the step's arrows are part of what the camera keeps in view. */
 function withArrows(box: THREE.Box3): THREE.Box3 {
-  if (mode !== "steps" || !cur || !CUES[cur - 1]?.arrows.length) return box;
-  const b = box.clone();
-  for (const a of CUES[cur - 1].arrows) for (const q of a.path) b.expandByPoint(new THREE.Vector3(q[0], q[1], q[2]).applyMatrix4(cueRoot.matrix));
+  if (mode !== "steps" || !cur) return box;
+  // a piece sliding onto another: keep both pieces and the arrow in view
+  if (CUES[cur - 1]?.arrows.some((a) => a.kind === "slide")) {
+    const b = box.clone();
+    for (const a of CUES[cur - 1].arrows) for (const q of a.path) b.expandByPoint(new THREE.Vector3(q[0], q[1], q[2]).applyMatrix4(cueRoot.matrix));
+    return b;
+  }
+  // frame what this step moves (its panels and arrows), never less than about half the box, so small flaps read
+  const b = new THREE.Box3();
+  const v = new THREE.Vector3();
+  for (const id of highlighted) {
+    const mesh = meshes.get(id), panel = P.panels.find((x) => x.id === id);
+    if (!mesh || !panel) continue;
+    for (const q of panel.outline) b.expandByPoint(v.set(q[0], q[1], 0).applyMatrix4(mesh.matrix));
+  }
+  for (const a of CUES[cur - 1]?.arrows ?? []) for (const q of a.path) b.expandByPoint(v.set(q[0], q[1], q[2]).applyMatrix4(cueRoot.matrix));
+  if (b.isEmpty()) return box;
+  const full = box.clone().union(b).getSize(new THREE.Vector3()).length();
+  const size = b.getSize(new THREE.Vector3()).length();
+  const want = Math.min(full, Math.max(size * 1.5, full * 0.45));
+  if (size < want) {
+    const c = b.getCenter(new THREE.Vector3());
+    const k = want / Math.max(size, 1e-3);
+    b.min.sub(c).multiplyScalar(k).add(c);
+    b.max.sub(c).multiplyScalar(k).add(c);
+    b.min.y = Math.max(b.min.y, 0);
+  }
   return b;
 }
 
@@ -590,7 +614,7 @@ function aimAt(n: number) {
     m.add(mesh.geometry.boundingSphere!.center.clone().applyMatrix4(mesh.matrix));
     k++;
     const panel = P.panels.find((x) => x.id === id)!;
-    if (panel.role === "tuck") continue;
+    if (CUES[n - 1]?.xray.includes(id)) continue;
     nrm.add(new THREE.Vector3(0, 0, 1).transformDirection(mesh.matrix));
     faces++;
     if (panel.hinge) {
@@ -607,7 +631,7 @@ function aimAt(n: number) {
   if (faces && hn.length() > 0.5 * faces && Math.abs(nrm.y) < hn.length() * 1.5) {
     const ax = axis.length() > 0.3 ? axis.normalize().multiplyScalar(0.75) : new THREE.Vector3();
     const dir = hn.normalize().add(ax).add(base.multiplyScalar(0.28)).normalize();
-    dir.y = (CUES[n - 1]?.xray.length ?? 0) > 0 ? 0.58 : 0.34;
+    dir.y = (CUES[n - 1]?.xray.length ?? 0) > 0 ? 0.58 : 0.24;
     viewDir.copy(dir.normalize());
     pose(u);
     return;

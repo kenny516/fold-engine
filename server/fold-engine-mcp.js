@@ -4270,7 +4270,7 @@ function inside(poly, q) {
   return c;
 }
 var same = (a, b) => a.r.every((x, i) => Math.abs(x - b.r[i]) < 1e-6) && a.t.every((x, i) => Math.abs(x - b.t[i]) < 1e-4);
-function tipPoint(panel, minPast) {
+function guidePoint(panel, lift, T) {
   if (!panel.hinge) return null;
   const { a, b } = panel.hinge;
   const ax = sub2(b, a);
@@ -4282,22 +4282,21 @@ function tipPoint(panel, minPast) {
   let reach = 0;
   for (const q of panel.outline) reach = Math.max(reach, (q[0] - a[0]) * n[0] + (q[1] - a[1]) * n[1]);
   if (reach < 1e-3) return null;
-  const past = Math.max(3, Math.min(14, Math.max(reach * 0.16, minPast)));
-  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  return { at: to3([m[0] + n[0] * (reach + past), m[1] + n[1] * (reach + past)]), reach };
+  const u = [ax[0] / L, ax[1] / L];
+  let lo = Infinity, hi = -Infinity;
+  for (const q of panel.outline) {
+    const t = (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1];
+    lo = Math.min(lo, t);
+    hi = Math.max(hi, t);
+  }
+  const along = (lo + hi) / 2, out = reach * 0.72;
+  const z = -(panel.layer ?? 0) * T * 1.02 + Math.max(lift, reach * 0.07);
+  return { at: [a[0] + u[0] * along + n[0] * out, a[1] + u[1] * along + n[1] * out, z], reach };
 }
 function stepCues(p) {
   const T = p.material.thickness;
   const byId = new Map(p.panels.map((x) => [x.id, x]));
   const centers = new Map(p.panels.map((x) => [x.id, centroid(x.outline)]));
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const x of p.panels) for (const q of x.outline) {
-    x0 = Math.min(x0, q[0]);
-    y0 = Math.min(y0, q[1]);
-    x1 = Math.max(x1, q[0]);
-    y1 = Math.max(y1, q[1]);
-  }
-  const minPast = Math.hypot(x1 - x0, y1 - y0) * 0.03;
   const mid = (x) => -((x.layer ?? 0) * T * 1.02) - T / 2;
   return p.steps.map((st) => {
     const n = st.n;
@@ -4309,7 +4308,7 @@ function stepCues(p) {
     for (const x of folding) {
       const parent = byId.get(x.parent);
       if (parent && parent.parent && (parent.step ?? 1) === n && parent.angle) continue;
-      const tip = tipPoint(x, minPast);
+      const tip = guidePoint(x, 2.5, T);
       if (!tip) continue;
       const path = [];
       for (let i = 0; i <= SAMPLES; i++) {
