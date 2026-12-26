@@ -92,3 +92,29 @@ test("every template has a step-by-step guide with something to do at each step"
   assert.match(text, /Fold the four corner glue flaps in to a right angle/);
   assert.match(text, /Glue the four corner glue flaps to the inside of the front and the back/);
 });
+
+test("tuck flaps are shown going inside the right wall, and every fold gets an arrow", async () => {
+  const { stepCues } = await import("../src/cues.ts");
+  const label = (p: ReturnType<typeof buildFromTemplate>, id: string) => p.panels.find((x) => x.id === id)!.label;
+  const rt = buildFromTemplate("reverse-tuck-end", {});
+  const cues = stepCues(rt);
+  const closeTop = cues[rt.steps.findIndex((s) => s.label === "Close the top")];
+  assert.deepEqual(closeTop.tucks.filter((t) => label(rt, t.panel) === "Top tuck flap").map((t) => label(rt, t.into)), ["Front"]);
+  assert.deepEqual(closeTop.xray.map((id) => label(rt, id)), ["Top tuck flap"]);
+  assert.deepEqual(closeTop.covers.map((c) => label(rt, c.over)).sort(), ["Top dust flap (left)", "Top dust flap (right)"]);
+  const closeBottom = cues[rt.steps.findIndex((s) => s.label === "Close the bottom")];
+  assert.deepEqual(closeBottom.tucks.map((t) => label(rt, t.into)), ["Back"]);
+  for (const t of TEMPLATES) {
+    const p = buildFromTemplate(t.id, {});
+    for (const c of stepCues(p)) {
+      const folds = p.panels.filter((x) => (x.step ?? 1) === c.n && x.parent && x.angle);
+      if (folds.length) assert.ok(c.arrows.length, `${t.id} step ${c.n} has folds but no arrow`);
+      for (const a of c.arrows) assert.ok(a.path.length > 2 && a.path.every((q) => q.every(Number.isFinite)));
+    }
+  }
+  const text = stepGuideText(rt);
+  assert.match(text, /Fold the top lid in to a right angle, over the two top dust flaps\./);
+  assert.match(text, /Slide the top tuck flap inside the front, so the front stays on the outside\./);
+  assert.match(text, /Slide the bottom tuck flap inside the back, so the back stays on the outside\./);
+  assert.match(stepGuideText(buildFromTemplate("drawer", {})), /Slide the sleeve over the tray\./);
+});

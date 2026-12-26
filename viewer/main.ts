@@ -4,6 +4,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import earcut from "earcut";
 import { transforms, stepState } from "../src/fold.js";
 import { stepGuide, FLAT_INSTRUCTION } from "../src/instructions.js";
+import { stepCues } from "../src/cues.js";
 import type { Pattern, Panel } from "../src/pattern.js";
 import type { Affine } from "../src/geometry/vec.js";
 
@@ -192,6 +193,122 @@ for (const panel of P.panels) {
   }
 }
 
+// ---------- cues: fold arrows, x-ray of tuck flaps, see-through pieces ----------
+const ARROW = 0xff7a3d;
+const ARROW_DRAW_MS = 520;
+const GHOST_OPACITY = 0.38;
+const CUES = stepCues(P);
+const cueRoot = new THREE.Group();
+cueRoot.matrixAutoUpdate = false;
+scene.add(cueRoot);
+const arrows = new Map<number, { group: THREE.Group; tube: THREE.Mesh; head: THREE.Mesh; mat: THREE.MeshStandardMaterial; count: number }[]>();
+for (const cue of CUES) {
+  const list: NonNullable<ReturnType<typeof arrows.get>> = [];
+  for (const a of cue.arrows) {
+    const pts = a.path.map((q) => new THREE.Vector3(q[0], q[1], q[2]));
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) len += pts[i].distanceTo(pts[i - 1]);
+    if (len < 4) continue;
+    const r = Math.max(0.55, Math.min(1.5, 0.22 * Math.sqrt(a.reach)));
+    const headLen = Math.min(r * 6.5, len * 0.35);
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const t0 = Math.min(0.08, 3 / len), t1 = 1 - headLen / len;
+    const body: THREE.Vector3[] = [];
+    const N = 48;
+    for (let i = 0; i <= N; i++) body.push(curve.getPointAt(t0 + ((t1 - t0) * i) / N));
+    const mat = new THREE.MeshStandardMaterial({ color: ARROW, emissive: 0x7a2a08, emissiveIntensity: 0.55, roughness: 0.42, metalness: 0, transparent: true, opacity: 0 });
+    const tubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(body), N, r, 10, false);
+    const headGeo = new THREE.ConeGeometry(r * 2.7, headLen, 18);
+    headGeo.translate(0, headLen / 2, 0);
+    const tube = new THREE.Mesh(tubeGeo, mat), head = new THREE.Mesh(headGeo, mat);
+    const base = body[body.length - 1];
+    head.position.copy(base);
+    head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getPointAt(1).sub(base).normalize());
+    tube.renderOrder = head.renderOrder = 3;
+    const group = new THREE.Group();
+    group.add(tube, head);
+    group.visible = false;
+    cueRoot.add(group);
+    list.push({ group, tube, head, mat, count: tubeGeo.index ? tubeGeo.index.count : 0 });
+  }
+  arrows.set(cue.n, list);
+}
+// tuck flaps drawn through the wall they slide behind
+const xrayFill = new THREE.MeshBasicMaterial({ color: FOLD_BLUE, transparent: true, opacity: 0.3, depthTest: false, depthWrite: false });
+const xrayLine = new THREE.LineDashedMaterial({ color: 0x0d6fa3, dashSize: 2.2, gapSize: 1.6, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+const xrays = new Map<string, { fill: THREE.Mesh; line: THREE.Line }>();
+for (const cue of CUES) for (const id of cue.xray) {
+  if (xrays.has(id)) continue;
+  const fill = new THREE.Mesh(meshes.get(id)!.geometry, xrayFill);
+  const line = new THREE.Line(outlines.get(id)!.geometry, xrayLine);
+  line.computeLineDistances();
+  for (const o of [fill, line]) { o.matrixAutoUpdate = false; o.renderOrder = 6; o.visible = false; root.add(o); }
+  xrays.set(id, { fill, line });
+}
+// a piece that another slides into or over shows as frosted film
+const GHOST = [0xf6f1e7, 0xf0e8da, 0xd9cfbf].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0, transparent: true, opacity: GHOST_OPACITY, depthWrite: false }));
+const ghostEdgeMat = new THREE.LineBasicMaterial({ color: 0x2a1c10, transparent: true, opacity: 0.85, depthWrite: false });
+let ghosted = new Set<string>();
+let revealT0 = -1e9;
+/** Set once the timeline state below exists (pose runs earlier, for framing). */
+let cuesLive = false;
+function cueWeight(x: number, s: number): number {
+  const a = x - (s - 1);
+  if (a <= -0.02 || a >= 1.1) return 0;
+  return Math.min(Math.min(1, (a + 0.02) / 0.1), a <= 0.92 ? 1 : Math.max(0, 1 - (a - 0.92) / 0.18));
+}
+function applyMaterials() {
+  for (const panel of P.panels) {
+    const id = panel.id, mesh = meshes.get(id)!, ghost = ghosted.has(id), on = highlighted.has(id);
+    mesh.material = ghost ? GHOST : on ? HI : NORMAL;
+    mesh.renderOrder = ghost ? 2 : 0;
+    mesh.castShadow = !ghost;
+    outlines.get(id)!.material = on ? edgeHiMat : ghost ? ghostEdgeMat : edgeLineMat;
+  }
+}
+function updateCues(x: number) {
+  const now = performance.now();
+  const ghost = new Set<string>();
+  let gw = 0, xw = 0;
+  const xrayOn = new Set<string>();
+  for (const cue of CUES) {
+    let w = 0, reveal = 1;
+    if (mode === "steps") {
+      if (cue.n === cur) { w = 1; reveal = Math.max(0, Math.min(1, (now - revealT0) / ARROW_DRAW_MS)); }
+    } else if (playing || (x > 1e-3 && x < STEPS - 1e-3)) w = cueWeight(x, cue.n);
+    for (const a of arrows.get(cue.n) ?? []) {
+      a.group.visible = w > 0.01;
+      a.mat.opacity = w;
+      const eased = 1 - Math.pow(1 - reveal, 3);
+      a.tube.geometry.setDrawRange(0, Math.max(0, Math.floor((a.count * eased) / 6) * 6));
+      a.head.visible = reveal >= 0.999;
+    }
+    if (w > 0.01) {
+      for (const id of cue.ghost) { ghost.add(id); gw = Math.max(gw, w); }
+      for (const id of cue.xray) { xrayOn.add(id); xw = Math.max(xw, w); }
+    }
+  }
+  for (const [id, o] of xrays) {
+    const on = xrayOn.has(id);
+    o.fill.visible = o.line.visible = on;
+    if (!on) continue;
+    const m = meshes.get(id)!.matrix;
+    o.fill.matrix.copy(m); o.line.matrix.copy(m);
+    o.fill.matrixWorldNeedsUpdate = o.line.matrixWorldNeedsUpdate = true;
+  }
+  xrayFill.opacity = 0.3 * xw;
+  xrayLine.opacity = 0.95 * xw;
+  for (const m of GHOST) m.opacity = 1 - (1 - GHOST_OPACITY) * gw;
+  if (ghost.size !== ghosted.size || [...ghost].some((id) => !ghosted.has(id))) { ghosted = ghost; applyMaterials(); }
+}
+/** In step-by-step mode the step's arrows are part of what the camera keeps in view. */
+function withArrows(box: THREE.Box3): THREE.Box3 {
+  if (mode !== "steps" || !cur || !CUES[cur - 1]?.arrows.length) return box;
+  const b = box.clone();
+  for (const a of CUES[cur - 1].arrows) for (const q of a.path) b.expandByPoint(new THREE.Vector3(q[0], q[1], q[2]).applyMatrix4(cueRoot.matrix));
+  return b;
+}
+
 const toM4 = (a: Affine) => new THREE.Matrix4().set(a.r[0], a.r[1], a.r[2], a.t[0], a.r[3], a.r[4], a.r[5], a.t[1], a.r[6], a.r[7], a.r[8], a.t[2], 0, 0, 0, 1);
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const STEPS = P.steps.length;
@@ -211,6 +328,8 @@ function pose(u: number): THREE.Box3 {
     }
   }
   const lift = new THREE.Matrix4().makeTranslation(0, -minY, 0);
+  cueRoot.matrix.multiplyMatrices(lift, MAP);
+  cueRoot.matrixWorldNeedsUpdate = true;
   const box = new THREE.Box3();
   for (const panel of P.panels) {
     const m = new THREE.Matrix4().multiplyMatrices(lift, mats.get(panel.id)!);
@@ -231,6 +350,7 @@ function pose(u: number): THREE.Box3 {
     if (highlighted.has(panel.id)) { mat.color.setHex(FOLD_BLUE); mat.opacity = 1; }
     else { mat.color.setHex(0x5b4632); mat.opacity = 0.4 - 0.26 * Math.max(0, Math.min(1, k)); }
   }
+  if (cuesLive) updateCues(u);
   return box;
 }
 
@@ -357,6 +477,7 @@ window.addEventListener("keydown", (e) => {
 const GUIDE = stepGuide(P);
 let mode: "play" | "steps" = "play";
 let cur = 0;
+cuesLive = true;
 /** Current step animation: from u0 to u1, started at t0 (ms). The model holds still once it arrives. */
 let anim: { u0: number; u1: number; t0: number; dur: number } | null = null;
 const gCount = $("g-count"), gTitle = $("g-title"), gActions = $("g-actions"), gDots = $("g-dots");
@@ -369,11 +490,7 @@ for (let i = 0; i <= STEPS; i++) {
 }
 function setHighlight(ids: string[]) {
   highlighted = new Set(ids);
-  for (const panel of P.panels) {
-    const on = highlighted.has(panel.id);
-    meshes.get(panel.id)!.material = on ? HI : NORMAL;
-    outlines.get(panel.id)!.material = on ? edgeHiMat : edgeLineMat;
-  }
+  applyMaterials();
 }
 function renderGuide() {
   const g = cur > 0 ? GUIDE[cur - 1] : null;
@@ -393,9 +510,11 @@ function goStep(n: number, replay = false) {
   const forward = n === cur + 1 || (n === cur && n > 0);
   cur = n;
   const end = n;
-  if (forward && n > 0) anim = { u0: n - 1, u1: end, t0: performance.now(), dur: 1150 };
+  // the arrow draws itself first, then the panels follow it
+  revealT0 = forward ? performance.now() : -1e9;
+  if (forward && n > 0) anim = { u0: n - 1, u1: end, t0: performance.now() + (arrows.get(n)?.length ? ARROW_DRAW_MS * 0.8 : 0), dur: 1250 };
   else { anim = null; u = end; }
-  setHighlight(n > 0 ? [...GUIDE[n - 1].moving, ...P.panels.filter((x) => GUIDE[n - 1].pieces.includes(x.piece)).map((x) => x.id)] : []);
+  setHighlight(n > 0 ? [...GUIDE[n - 1].moving, ...GUIDE[n - 1].tucked, ...P.panels.filter((x) => GUIDE[n - 1].pieces.includes(x.piece)).map((x) => x.id)] : []);
   aimAt(n);
   userMoved = false;
   renderGuide();
@@ -408,18 +527,40 @@ function aimAt(n: number) {
   const c = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3()).length();
   const m = new THREE.Vector3();
-  let k = 0;
+  const nrm = new THREE.Vector3(), axis = new THREE.Vector3();
+  const base0 = new THREE.Vector3(VIEW_DIR.x, 0, VIEW_DIR.z).normalize();
+  let k = 0, faces = 0;
   for (const id of highlighted) {
     const mesh = meshes.get(id)!;
     mesh.geometry.computeBoundingSphere();
     m.add(mesh.geometry.boundingSphere!.center.clone().applyMatrix4(mesh.matrix));
     k++;
+    const panel = P.panels.find((x) => x.id === id)!;
+    if (panel.role === "tuck") continue;
+    nrm.add(new THREE.Vector3(0, 0, 1).transformDirection(mesh.matrix));
+    faces++;
+    if (panel.hinge) {
+      const d = new THREE.Vector3(panel.hinge.b[0] - panel.hinge.a[0], panel.hinge.b[1] - panel.hinge.a[1], 0).transformDirection(mesh.matrix);
+      d.y = 0;
+      if (d.dot(base0) < 0) d.negate();
+      axis.add(d);
+    }
   }
   m.divideScalar(k).sub(c);
+  const base = base0.clone();
+  const hn = new THREE.Vector3(nrm.x, 0, nrm.z);
+  // panels that close an end or a side: look at that face from a three-quarter angle, so the fold arrow shows from the side
+  if (faces && hn.length() > 0.5 * faces && Math.abs(nrm.y) < hn.length() * 1.5) {
+    const ax = axis.length() > 0.3 ? axis.normalize().multiplyScalar(0.75) : new THREE.Vector3();
+    const dir = hn.normalize().add(ax).add(base.multiplyScalar(0.28)).normalize();
+    dir.y = (CUES[n - 1]?.xray.length ?? 0) > 0 ? 0.58 : 0.34;
+    viewDir.copy(dir.normalize());
+    pose(u);
+    return;
+  }
   const h = new THREE.Vector3(m.x, 0, m.z);
-  if (h.length() < size * 0.12) return;
+  if (h.length() < size * 0.12) { pose(u); return; }
   h.normalize();
-  const base = new THREE.Vector3(VIEW_DIR.x, 0, VIEW_DIR.z).normalize();
   const dir = base.multiplyScalar(0.45).add(h.multiplyScalar(0.9)).normalize();
   dir.y = m.y > size * 0.15 ? 0.95 : 0.62;
   viewDir.copy(dir.normalize());
@@ -438,7 +579,7 @@ function setMode(m: "play" | "steps") {
     cur = Math.max(0, Math.min(STEPS, Math.round(u)));
     anim = null;
     u = cur;
-    setHighlight(cur > 0 ? GUIDE[cur - 1].moving : []);
+    setHighlight(cur > 0 ? [...GUIDE[cur - 1].moving, ...GUIDE[cur - 1].tucked] : []);
     aimAt(cur);
     renderGuide();
   } else { setHighlight([]); viewDir.copy(VIEW_DIR); }
@@ -467,11 +608,11 @@ function frame(now: number) {
     if (u >= STEPS) setPlaying(false);
   }
   if (mode === "steps" && anim) {
-    const k = Math.min(1, (now - anim.t0) / anim.dur);
+    const k = Math.max(0, Math.min(1, (now - anim.t0) / anim.dur));
     u = anim.u0 + (anim.u1 - anim.u0) * k;
     if (k >= 1) anim = null;
   }
-  const box = pose(u);
+  const box = withArrows(pose(u));
   if (!userMoved) {
     desiredTarget = box.getCenter(new THREE.Vector3());
     desiredDist = fitDistance(box, viewDir);

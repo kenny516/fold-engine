@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 (unreleased)
+
+- Clearer assembly animations: every fold of a step gets an orange arrow along the path its free edge takes, so you see which way it goes before it moves (in step-by-step mode the arrow draws itself, then the panels follow it).
+- Tuck flaps that slide in behind a wall are drawn through it (blue, dashed outline), and the camera looks at the end being closed from the side. Pieces that slide into or over each other (lid on, drawer in) show the outer one as frosted film.
+- The step guide says where each flap goes: "Fold the top lid in to a right angle, over the two top dust flaps. Slide the top tuck flap inside the front, so the front stays on the outside."
+- New `stepCues(pattern)` (src/cues.ts): fold arrows, tucks, covers and see-through panels per step, for any viewer.
+
 ## 0.3.0 (unreleased)
 
 - Your own nets: `design_pattern` (MCP), `fold-engine design` and `fold-engine nets` (CLI). A box is described panel by panel with sheet-direction edge names; the engine computes the outlines, folds the net and runs every check, then reports open edges, edges that almost meet (with the gap), and each panel's edge names. Errors in the net itself name the panel and the fix.

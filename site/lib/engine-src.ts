@@ -13,6 +13,8 @@ export type { Pattern, Panel } from "../../src/pattern.js";
 export type { Affine } from "../../src/geometry/vec.js";
 export { reportText } from "../../src/summary.js";
 export { stepGuide, FLAT_INSTRUCTION } from "../../src/instructions.js";
+export { stepCues } from "../../src/cues.js";
+export type { StepCue } from "../../src/cues.js";
 export type { StepGuide } from "../../src/instructions.js";
 
 // Pop-up cards (browser-safe parts of ../../src/popup).

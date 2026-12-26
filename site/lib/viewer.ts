@@ -4,10 +4,33 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import earcut from "earcut";
-import { transforms, stepState } from "./engine.bundle.js";
-import type { Pattern, Panel, Affine } from "./engine.bundle.js";
+import { transforms, stepState, stepCues } from "./engine.bundle.js";
+import type { Pattern, Panel, Affine, StepCue } from "./engine.bundle.js";
 
 const FOLD_BLUE = 0x1a94cf;
+/** Colour of the arrows that show which way each fold goes. */
+const ARROW = 0xff7a3d;
+/** How see-through a wall gets while a flap slides in behind it. */
+const GHOST_OPACITY = 0.38;
+/** Step-by-step: time the arrow takes to draw itself before the panels move. */
+const ARROW_DRAW_MS = 520;
+
+/** Weight of step s's cues at fold value u while the animation plays: on through the step, fading at both ends. */
+function cueWeight(u: number, s: number): number {
+  const a = u - (s - 1);
+  if (a <= -0.02 || a >= 1.1) return 0;
+  const up = Math.min(1, (a + 0.02) / 0.1);
+  const down = a <= 0.92 ? 1 : Math.max(0, 1 - (a - 0.92) / 0.18);
+  return Math.min(up, down);
+}
+
+interface ArrowObj {
+  group: THREE.Group;
+  tube: THREE.Mesh;
+  head: THREE.Mesh;
+  mat: THREE.MeshStandardMaterial;
+  count: number;
+}
 
 const FINISHES = {
   kraft: { out: 0xc4986a, inn: 0xcfab80, edge: 0x8f6a45, grain: 0.1, rough: 0.92 },
@@ -101,6 +124,8 @@ export interface ViewerOptions {
   /** Shadow darkness on the ground. */
   shadow?: number;
   interactive?: boolean;
+  /** Fold arrows and see-through walls that show how each step goes (off for the landing page loop). */
+  cues?: boolean;
   /** Slow turn of the camera once the box is folded. */
   idleSpin?: boolean;
   speed?: number;
@@ -132,6 +157,23 @@ export class FoldViewer {
   private focusDir: THREE.Vector3 | null = null;
   private stepAnim: { u0: number; u1: number; t0: number; dur: number } | null = null;
   private stepMode = false;
+  private shownStep = 0;
+  private cues: StepCue[] = [];
+  private cueRoot = new THREE.Group();
+  private arrows = new Map<number, ArrowObj[]>();
+  private ghostMats: THREE.MeshStandardMaterial[] = [];
+  private ghostEdgeMat = new THREE.LineBasicMaterial({ color: 0x2a1c10, transparent: true, opacity: 0.85, depthWrite: false });
+  /** Tuck flaps sliding in behind a wall get a light blue tint so they stand out through it. */
+  private tuckMats: THREE.Material[] = [];
+  private tucked = new Set<string>();
+  /** X-ray copies of tuck flaps, drawn through the wall they slide behind. */
+  private xrayFill = new THREE.MeshBasicMaterial({ color: FOLD_BLUE, transparent: true, opacity: 0.3, depthTest: false, depthWrite: false });
+  private xrayLine = new THREE.LineDashedMaterial({ color: 0x0d6fa3, dashSize: 2.2, gapSize: 1.6, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+  private xrays = new Map<string, { fill: THREE.Mesh; line: THREE.Line }>();
+  private ghosted = new Set<string>();
+  private highlighted = new Set<string>();
+  /** Step-by-step: time the current step's arrow started drawing itself. */
+  private revealT0 = 0;
   private ground: THREE.Mesh;
   private root = new THREE.Group();
   private P: Pattern | null = null;
@@ -159,7 +201,7 @@ export class FoldViewer {
 
   constructor(private host: HTMLElement, options: ViewerOptions = {}) {
     this.opts = {
-      padTop: 120, padBottom: 140, widthShare: 0.82, shadow: 0.22, interactive: true, idleSpin: false, speed: 1 / 1.05,
+      padTop: 120, padBottom: 140, widthShare: 0.82, shadow: 0.22, interactive: true, cues: true, idleSpin: false, speed: 1 / 1.05,
       pixelRatio: Math.min(window.devicePixelRatio, 2), ...options,
     };
     const [w, h] = this.size();
@@ -205,7 +247,8 @@ export class FoldViewer {
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: this.opts.shadow }));
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
-    this.scene.add(this.ground, this.root);
+    this.cueRoot.matrixAutoUpdate = false;
+    this.scene.add(this.ground, this.root, this.cueRoot);
 
     if (!this.opts.size) {
       this.ro = new ResizeObserver(() => this.resize());
@@ -243,6 +286,21 @@ export class FoldViewer {
     const hlEdge = new THREE.MeshStandardMaterial({ color: 0xa23a2a, roughness: 0.9, metalness: 0 });
     this.hlMats = [hlOut, hlIn, hlEdge];
     this.disposables.push(hlOut, hlIn, hlEdge);
+    // see-through walls read as frosted film: pale, so they never pass for an opening in the kraft
+    this.ghostMats = [0xf6f1e7, 0xf0e8da, 0xd9cfbf].map((c) => new THREE.MeshStandardMaterial({
+      color: c, roughness: 0.55, metalness: 0, transparent: true, opacity: GHOST_OPACITY, depthWrite: false,
+    }));
+    this.disposables.push(...this.ghostMats);
+    this.tuckMats = [matOut, matIn, matEdge].map((m) => {
+      const g = m.clone();
+      g.emissive = new THREE.Color(FOLD_BLUE);
+      g.emissiveIntensity = 0.5;
+      return g;
+    });
+    this.disposables.push(...this.tuckMats);
+    this.tucked.clear();
+    this.ghosted.clear();
+    this.highlighted.clear();
     for (const panel of p.panels) {
       const geo = slab(panel, T);
       this.disposables.push(geo);
@@ -273,6 +331,8 @@ export class FoldViewer {
         this.creaseLines.push({ line, panel });
       }
     }
+    this.cues = this.opts.cues ? stepCues(p) : [];
+    this.buildArrows();
     // framing directions
     this.pose(this.steps);
     const frontId = p.view?.front;
@@ -299,6 +359,9 @@ export class FoldViewer {
 
   private clear() {
     for (const o of [...this.root.children]) this.root.remove(o);
+    for (const o of [...this.cueRoot.children]) this.cueRoot.remove(o);
+    this.arrows.clear();
+    this.xrays.clear();
     for (const d of this.disposables) d.dispose();
     this.disposables = [];
     this.meshes.clear();
@@ -322,6 +385,8 @@ export class FoldViewer {
       }
     }
     const lift = new THREE.Matrix4().makeTranslation(0, -minY, 0);
+    this.cueRoot.matrix.multiplyMatrices(lift, MAP);
+    this.cueRoot.matrixWorldNeedsUpdate = true;
     const box = new THREE.Box3();
     for (const panel of P.panels) {
       const m = new THREE.Matrix4().multiplyMatrices(lift, mats.get(panel.id)!);
@@ -342,7 +407,123 @@ export class FoldViewer {
       if (this.focus.has(panel.id)) { mat.color.setHex(FOLD_BLUE); mat.opacity = 1; }
       else { mat.color.setHex(0x5b4632); mat.opacity = 0.4 - 0.26 * Math.max(0, Math.min(1, k)); }
     }
+    this.updateCues(u);
     return box;
+  }
+
+  /** One arrow per fold of each step, along the path the panel's free edge takes, with its head where the edge lands. */
+  private buildArrows() {
+    for (const cue of this.cues) {
+      const list: ArrowObj[] = [];
+      for (const a of cue.arrows) {
+        const pts = a.path.map((q) => new THREE.Vector3(q[0], q[1], q[2]));
+        let len = 0;
+        for (let i = 1; i < pts.length; i++) len += pts[i].distanceTo(pts[i - 1]);
+        if (len < 4) continue;
+        const r = Math.max(0.55, Math.min(1.5, 0.22 * Math.sqrt(a.reach)));
+        const headLen = Math.min(r * 6.5, len * 0.35);
+        const curve = new THREE.CatmullRomCurve3(pts);
+        // trim the start a little and leave room for the head at the end
+        const t0 = Math.min(0.08, 3 / len), t1 = 1 - headLen / len;
+        const body: THREE.Vector3[] = [];
+        const N = 48;
+        for (let i = 0; i <= N; i++) body.push(curve.getPointAt(t0 + ((t1 - t0) * i) / N));
+        const mat = new THREE.MeshStandardMaterial({ color: ARROW, emissive: 0x7a2a08, emissiveIntensity: 0.55, roughness: 0.42, metalness: 0, transparent: true, opacity: 0 });
+        const tubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(body), N, r, 10, false);
+        const headGeo = new THREE.ConeGeometry(r * 2.7, headLen, 18);
+        headGeo.translate(0, headLen / 2, 0);
+        const tube = new THREE.Mesh(tubeGeo, mat);
+        const head = new THREE.Mesh(headGeo, mat);
+        const base = body[body.length - 1];
+        const tip = curve.getPointAt(1);
+        head.position.copy(base);
+        head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tip.clone().sub(base).normalize());
+        tube.renderOrder = head.renderOrder = 3;
+        const group = new THREE.Group();
+        group.add(tube, head);
+        group.visible = false;
+        this.cueRoot.add(group);
+        this.disposables.push(mat, tubeGeo, headGeo);
+        list.push({ group, tube, head, mat, count: tubeGeo.index ? tubeGeo.index.count : 0 });
+      }
+      this.arrows.set(cue.n, list);
+      for (const id of cue.xray) {
+        if (this.xrays.has(id)) continue;
+        const mesh = this.meshes.get(id), ol = this.outlines.get(id);
+        if (!mesh || !ol) continue;
+        const fill = new THREE.Mesh(mesh.geometry, this.xrayFill);
+        const line = new THREE.Line(ol.geometry, this.xrayLine);
+        line.computeLineDistances();
+        for (const o of [fill, line]) { o.matrixAutoUpdate = false; o.renderOrder = 6; o.visible = false; this.root.add(o); }
+        this.xrays.set(id, { fill, line });
+      }
+    }
+  }
+
+  /** Arrows and see-through walls for fold value u: the shown step in step-by-step mode, a soft window around each step while playing. */
+  private updateCues(u: number) {
+    if (!this.cues.length) return;
+    const now = performance.now();
+    const ghost = new Map<string, number>();
+    for (const cue of this.cues) {
+      let w = 0, reveal = 1;
+      if (this.stepMode) {
+        if (cue.n === this.shownStep) {
+          w = 1;
+          reveal = Math.max(0, Math.min(1, (now - this.revealT0) / ARROW_DRAW_MS));
+        }
+      } else if (this.playing || (u > 1e-3 && u < this.steps - 1e-3)) {
+        w = cueWeight(u, cue.n);
+      }
+      for (const a of this.arrows.get(cue.n) ?? []) {
+        a.group.visible = w > 0.01;
+        a.mat.opacity = w;
+        const eased = 1 - Math.pow(1 - reveal, 3);
+        a.tube.geometry.setDrawRange(0, Math.max(0, Math.floor((a.count * eased) / 6) * 6));
+        a.head.visible = reveal >= 0.999;
+      }
+      if (w > 0.01) for (const id of cue.ghost) ghost.set(id, Math.max(ghost.get(id) ?? 0, w));
+    }
+    let xw = 0;
+    const xrayOn = new Set<string>();
+    for (const cue of this.cues) {
+      const w = this.stepMode ? (cue.n === this.shownStep ? 1 : 0) : (this.playing || (u > 1e-3 && u < this.steps - 1e-3)) ? cueWeight(u, cue.n) : 0;
+      if (w > 0.01) for (const id of cue.xray) { xrayOn.add(id); xw = Math.max(xw, w); }
+    }
+    for (const [id, x] of this.xrays) {
+      const on = xrayOn.has(id);
+      x.fill.visible = x.line.visible = on;
+      if (!on) continue;
+      const m = this.meshes.get(id)!.matrix;
+      x.fill.matrix.copy(m); x.line.matrix.copy(m);
+      x.fill.matrixWorldNeedsUpdate = x.line.matrixWorldNeedsUpdate = true;
+    }
+    this.xrayFill.opacity = 0.3 * xw;
+    this.xrayLine.opacity = 0.95 * xw;
+    let gw = 0;
+    for (const v of ghost.values()) gw = Math.max(gw, v);
+    for (const m of this.ghostMats) m.opacity = 1 - (1 - GHOST_OPACITY) * gw;
+    const ids = new Set(ghost.keys());
+    // the flaps that go in behind a see-through wall
+    const tk = new Set<string>();
+    for (const id of xrayOn) tk.add(id);
+    const differs = (a: Set<string>, b: Set<string>) => a.size !== b.size || [...a].some((id) => !b.has(id));
+    if (differs(ids, this.ghosted) || differs(tk, this.tucked)) {
+      this.ghosted = ids;
+      this.tucked = tk;
+      this.applyMaterials();
+    }
+  }
+
+  private applyMaterials() {
+    for (const [id, mesh] of this.meshes) {
+      const ghost = this.ghosted.has(id);
+      mesh.material = this.highlighted.has(id) ? this.hlMats : ghost ? this.ghostMats : this.tucked.has(id) ? this.tuckMats : this.baseMats;
+      mesh.renderOrder = ghost ? 2 : 0;
+      mesh.castShadow = !ghost;
+      const ol = this.outlines.get(id);
+      if (ol) ol.material = this.focus.has(id) ? this.edgeFocusMat : ghost ? this.ghostEdgeMat : this.edgeLineMat!;
+    }
   }
 
   private viewDir() {
@@ -391,9 +572,20 @@ export class FoldViewer {
     this.ground.position.set(c.x, 0, c.z);
   }
 
+  /** In step-by-step mode the step's arrows are part of what the camera keeps in view. */
+  private withArrows(box: THREE.Box3): THREE.Box3 {
+    if (!this.stepMode || !this.shownStep) return box;
+    const list = this.arrows.get(this.shownStep);
+    if (!list?.length) return box;
+    const b = box.clone();
+    const cue = this.cues[this.shownStep - 1];
+    for (const a of cue.arrows) for (const q of a.path) b.expandByPoint(this.tmp.set(q[0], q[1], q[2]).applyMatrix4(this.cueRoot.matrix));
+    return b;
+  }
+
   snapCamera() {
     if (!this.P) return;
-    const box = this.pose(this.u);
+    const box = this.withArrows(this.pose(this.u));
     const dir = this.viewDir();
     const dist = this.fitDistance(box, dir);
     this.target.copy(box.getCenter(new THREE.Vector3()));
@@ -404,14 +596,15 @@ export class FoldViewer {
 
   /** Paints the given panels red, for example the ones a failed check names. */
   setHighlight(ids: string[]) {
-    const set = new Set(ids);
-    for (const [id, mesh] of this.meshes) mesh.material = set.has(id) ? this.hlMats : this.baseMats;
+    this.highlighted = new Set(ids);
+    this.applyMaterials();
     if (!this.raf) this.renderOnce();
   }
 
   /** Step-by-step mode: the model holds still at each step and the camera turns toward what folds. */
   setStepMode(on: boolean) {
     this.stepMode = on;
+    this.shownStep = 0;
     this.stepAnim = null;
     if (!on) this.setFocus([]);
     this.setPlaying(false);
@@ -424,10 +617,15 @@ export class FoldViewer {
   showStep(n: number, focus: string[], animate: boolean) {
     if (!this.P) return;
     n = Math.max(0, Math.min(this.steps, Math.round(n)));
-    this.setFocus(focus);
+    this.shownStep = n;
+    this.revealT0 = animate ? performance.now() : -1e9;
+    // the flap that slides in behind a wall is part of the step too
+    const tucked = n > 0 ? (this.cues[n - 1]?.tucks ?? []).filter((t) => this.P!.panels.find((x) => x.id === t.panel)?.role === "tuck").map((t) => t.panel) : [];
+    this.setFocus([...focus, ...tucked]);
     this.focusDir = this.aimAt(n);
     this.userMoved = false;
-    if (animate && n > 0) { this.u = n - 1; this.stepAnim = { u0: n - 1, u1: n, t0: performance.now(), dur: 1150 }; }
+    // the arrow draws itself first, then the panels follow it
+    if (animate && n > 0) { this.u = n - 1; this.stepAnim = { u0: n - 1, u1: n, t0: performance.now() + (this.arrows.get(n)?.length ? ARROW_DRAW_MS * 0.8 : 0), dur: 1250 }; }
     else { this.stepAnim = null; this.u = n; }
     this.goal = null;
     this.playing = false;
@@ -437,7 +635,7 @@ export class FoldViewer {
 
   private setFocus(ids: string[]) {
     this.focus = new Set(ids);
-    for (const [id, line] of this.outlines) line.material = this.focus.has(id) ? this.edgeFocusMat : this.edgeLineMat!;
+    this.applyMaterials();
   }
 
   /** Camera direction that shows the focused panels where they end up at step n. */
@@ -447,17 +645,42 @@ export class FoldViewer {
     const c = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3()).length();
     const m = new THREE.Vector3();
+    // where the moving panels end up, and which way their printed (outside) face then looks
+    const nrm = new THREE.Vector3();
+    const axis = new THREE.Vector3();
+    const base0 = new THREE.Vector3(this.VIEW_DIR.x, 0, this.VIEW_DIR.z).normalize();
+    let faces = 0;
     for (const id of this.focus) {
       const mesh = this.meshes.get(id);
       if (!mesh) continue;
       mesh.geometry.computeBoundingSphere();
       m.add(mesh.geometry.boundingSphere!.center.clone().applyMatrix4(mesh.matrix));
+      const panel = this.P!.panels.find((x) => x.id === id);
+      if (panel?.role !== "tuck") { nrm.add(new THREE.Vector3(0, 0, 1).transformDirection(mesh.matrix)); faces++; }
+      // fold lines, so the camera sees each fold arrow from the side rather than edge-on
+      if (panel?.hinge && panel.role !== "tuck") {
+        const h = panel.hinge;
+        const d = new THREE.Vector3(h.b[0] - h.a[0], h.b[1] - h.a[1], 0).transformDirection(mesh.matrix);
+        d.y = 0;
+        if (d.dot(base0) < 0) d.negate();
+        axis.add(d);
+      }
     }
     m.divideScalar(this.focus.size).sub(c);
     this.pose(this.u);
+    const base = new THREE.Vector3(this.VIEW_DIR.x, 0, this.VIEW_DIR.z).normalize();
+    const hn = new THREE.Vector3(nrm.x, 0, nrm.z);
+    // panels that close an end or a side: look at that face from a three-quarter angle, a little from above
+    if (faces && hn.length() > 0.5 * faces && Math.abs(nrm.y) < hn.length() * 1.5) {
+      const ax = axis.length() > 0.3 ? axis.normalize().multiplyScalar(0.75) : new THREE.Vector3();
+      const dir = hn.normalize().add(ax).add(base.multiplyScalar(0.28)).normalize();
+      // look under a lid that sticks out above, unless a flap must be seen through the top
+      const xr = (this.cues[n - 1]?.xray.length ?? 0) > 0;
+      dir.y = xr ? 0.58 : 0.34;
+      return dir.normalize();
+    }
     const h = new THREE.Vector3(m.x, 0, m.z);
     if (h.length() < size * 0.12) return null;
-    const base = new THREE.Vector3(this.VIEW_DIR.x, 0, this.VIEW_DIR.z).normalize();
     const dir = base.multiplyScalar(0.45).add(h.normalize().multiplyScalar(0.9)).normalize();
     dir.y = m.y > size * 0.15 ? 0.95 : 0.62;
     return dir.normalize();
@@ -522,7 +745,7 @@ export class FoldViewer {
     const S = this.steps;
     let changed = false;
     if (this.stepAnim) {
-      const k = Math.min(1, (now - this.stepAnim.t0) / this.stepAnim.dur);
+      const k = Math.max(0, Math.min(1, (now - this.stepAnim.t0) / this.stepAnim.dur));
       this.u = this.stepAnim.u0 + (this.stepAnim.u1 - this.stepAnim.u0) * k;
       if (k >= 1) this.stepAnim = null;
       changed = true;
@@ -541,7 +764,7 @@ export class FoldViewer {
       changed = true;
     }
     if (this.opts.idleSpin && !this.userMoved) this.spin += dt * 0.12;
-    const box = this.pose(this.u);
+    const box = this.withArrows(this.pose(this.u));
     if (!this.userMoved) {
       const dir = this.viewDir();
       const desired = box.getCenter(new THREE.Vector3());

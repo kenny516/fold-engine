@@ -2344,16 +2344,16 @@ function locallyInside(a, b) {
 }
 function middleInside(a, b) {
   let p = a;
-  let inside = false;
+  let inside2 = false;
   const px = (a.x + b.x) / 2;
   const py = (a.y + b.y) / 2;
   do {
     const n = p.next;
     if (p.y > py !== n.y > py && px < (n.x - p.x) * (py - p.y) / (n.y - p.y) + p.x)
-      inside = !inside;
+      inside2 = !inside2;
     p = n;
   } while (p !== a);
-  return inside;
+  return inside2;
 }
 function splitPolygon(a, b) {
   const a2 = createNode(a.i, a.x, a.y), b2 = createNode(b.i, b.x, b.y), an = a.next, bp = b.prev;
@@ -3390,6 +3390,13 @@ function printedNormal(t) {
   return applyRot(t, [0, 0, 1]);
 }
 var clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
+function stepState(p, u, ease = (x) => x) {
+  const prog = (step) => ease(clamp01(u - ((step ?? 1) - 1)));
+  return {
+    fold: (panel) => prog(panel.step),
+    pose: (piece) => piece.pose ? prog(piece.poseStep ?? p.steps.length) : 0
+  };
+}
 
 // src/lines.ts
 var TOL = 1e-3;
@@ -4051,8 +4058,8 @@ function slugify(s) {
 }
 function toPreviewHtml(p, report, opts = {}) {
   const piece = report.measurements.pieces[0];
-  const inside = p.view?.caption ?? (piece ? `Inside ${piece.inside.map((v) => Math.round(v)).join(" \xD7 ")} mm` : "");
-  const sub = [inside, `${p.material.thickness} mm ${p.material.finish} board`, `${p.panels.length} panels`, p.pieces.length > 1 ? `${p.pieces.length} pieces` : ""].filter(Boolean).join("  \xB7  ");
+  const inside2 = p.view?.caption ?? (piece ? `Inside ${piece.inside.map((v) => Math.round(v)).join(" \xD7 ")} mm` : "");
+  const sub = [inside2, `${p.material.thickness} mm ${p.material.finish} board`, `${p.panels.length} panels`, p.pieces.length > 1 ? `${p.pieces.length} pieces` : ""].filter(Boolean).join("  \xB7  ");
   const payload = { pattern: p, report, svg: toSvg(p, { profile: "print" }), dxf: toDxf(p), slug: slugify(p.name) };
   return `<!DOCTYPE html>
 <html lang="en">
@@ -4248,6 +4255,133 @@ function asPattern(x) {
   return p;
 }
 
+// src/cues.ts
+var SAMPLES = 28;
+function invPoint(t, p) {
+  const d = sub3(p, t.t), r = t.r;
+  return [r[0] * d[0] + r[3] * d[1] + r[6] * d[2], r[1] * d[0] + r[4] * d[1] + r[7] * d[2], r[2] * d[0] + r[5] * d[1] + r[8] * d[2]];
+}
+function inside(poly, q) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if (a[1] > q[1] !== b[1] > q[1] && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
+}
+var same = (a, b) => a.r.every((x, i) => Math.abs(x - b.r[i]) < 1e-6) && a.t.every((x, i) => Math.abs(x - b.t[i]) < 1e-4);
+function tipPoint(panel, minPast) {
+  if (!panel.hinge) return null;
+  const { a, b } = panel.hinge;
+  const ax = sub2(b, a);
+  const L = len2(ax);
+  if (L < 1e-6) return null;
+  const c = centroid(panel.outline);
+  const side = Math.sign(cross2(ax, sub2(c, a))) || 1;
+  const n = [-ax[1] / L * side, ax[0] / L * side];
+  let reach = 0;
+  for (const q of panel.outline) reach = Math.max(reach, (q[0] - a[0]) * n[0] + (q[1] - a[1]) * n[1]);
+  if (reach < 1e-3) return null;
+  const past = Math.max(3, Math.min(14, Math.max(reach * 0.16, minPast)));
+  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  return { at: to3([m[0] + n[0] * (reach + past), m[1] + n[1] * (reach + past)]), reach };
+}
+function stepCues(p) {
+  const T = p.material.thickness;
+  const byId = new Map(p.panels.map((x) => [x.id, x]));
+  const centers = new Map(p.panels.map((x) => [x.id, centroid(x.outline)]));
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const x of p.panels) for (const q of x.outline) {
+    x0 = Math.min(x0, q[0]);
+    y0 = Math.min(y0, q[1]);
+    x1 = Math.max(x1, q[0]);
+    y1 = Math.max(y1, q[1]);
+  }
+  const minPast = Math.hypot(x1 - x0, y1 - y0) * 0.03;
+  const mid = (x) => -((x.layer ?? 0) * T * 1.02) - T / 2;
+  return p.steps.map((st) => {
+    const n = st.n;
+    const before = transforms(p, stepState(p, n - 1));
+    const after = transforms(p, stepState(p, n));
+    const moved = new Set(p.panels.filter((x) => !same(before.get(x.id), after.get(x.id))).map((x) => x.id));
+    const arrows = [];
+    const folding = p.panels.filter((x) => x.parent && (x.step ?? 1) === n && x.angle);
+    for (const x of folding) {
+      const parent = byId.get(x.parent);
+      if (parent && parent.parent && (parent.step ?? 1) === n && parent.angle) continue;
+      const tip = tipPoint(x, minPast);
+      if (!tip) continue;
+      const path = [];
+      for (let i = 0; i <= SAMPLES; i++) {
+        const t = transforms(p, stepState(p, n - 1 + i / SAMPLES)).get(x.id);
+        path.push(applyAffine(t, tip.at));
+      }
+      arrows.push({ panel: x.id, path, reach: tip.reach });
+    }
+    for (const piece of p.pieces) {
+      if (!piece.pose?.approach || (piece.poseStep ?? p.steps.length) !== n) continue;
+      const root = byId.get(piece.root);
+      if (!root) continue;
+      const c = to3(centers.get(root.id));
+      const path = [];
+      for (let i = 0; i <= SAMPLES; i++) {
+        const u = n - 1 + 0.6 + 0.4 * i / SAMPLES;
+        path.push(applyAffine(transforms(p, stepState(p, u)).get(root.id), c));
+      }
+      const ax = piece.pose.approach;
+      arrows.push({ panel: root.id, path, reach: Math.hypot(ax[0], ax[1], ax[2]) });
+    }
+    const tucks = [], covers = [];
+    const ghost = /* @__PURE__ */ new Set();
+    const xray = /* @__PURE__ */ new Set();
+    if (moved.size && moved.size < p.panels.length) {
+      const midPoint = (x) => applyAffine(after.get(x.id), [...centers.get(x.id), mid(x)]);
+      const normal = (x) => applyRot(after.get(x.id), [0, 0, 1]);
+      const pts = p.panels.map(midPoint);
+      const lo = [0, 1, 2].map((k) => Math.min(...pts.map((q) => q[k]))), hi = [0, 1, 2].map((k) => Math.max(...pts.map((q) => q[k])));
+      const C = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+      for (const xid of moved) {
+        const X = byId.get(xid);
+        const nX = normal(X), cX = midPoint(X);
+        const cx = centers.get(xid);
+        const samples = [cx, ...X.outline.map((q) => [cx[0] + (q[0] - cx[0]) * 0.6, cx[1] + (q[1] - cx[1]) * 0.6])];
+        for (const Y of p.panels) {
+          if (moved.has(Y.id)) continue;
+          const nY = normal(Y);
+          if (Math.abs(dot3(nX, nY)) < 0.985) continue;
+          const cY = midPoint(Y);
+          const gap = dot3(sub3(cX, cY), nY);
+          if (Math.abs(gap) > 3 * T + 0.8) continue;
+          const tY = after.get(Y.id), tX = after.get(xid);
+          let hits = 0;
+          for (const s of samples) {
+            const w = applyAffine(tX, [s[0], s[1], mid(X)]);
+            const q = invPoint(tY, w);
+            if (inside(Y.outline, [q[0], q[1]])) hits++;
+          }
+          if (hits / samples.length < 0.3) continue;
+          const toCenter = dot3(sub3(C, cY), nY);
+          const xInside = Math.sign(gap) === Math.sign(toCenter) || Math.abs(gap) < 1e-6;
+          const otherPiece = X.piece !== Y.piece;
+          if (xInside) {
+            tucks.push({ panel: xid, into: Y.id });
+            if (X.role === "tuck") xray.add(xid);
+            if (otherPiece) {
+              for (const z of p.panels) if (z.piece === Y.piece) ghost.add(z.id);
+            }
+          } else {
+            covers.push({ panel: xid, over: Y.id });
+            if (otherPiece) {
+              for (const z of p.panels) if (z.piece === X.piece) ghost.add(z.id);
+            }
+          }
+        }
+      }
+    }
+    return { n, arrows, tucks, covers, ghost: [...ghost], xray: [...xray] };
+  });
+}
+
 // src/instructions.ts
 var FLAT_INSTRUCTION = 'Cut out the pattern, crease every fold line and lay it printed side down. Each fold below goes "in", toward the unprinted side that becomes the inside, unless it says "back".';
 function nameInSentence(label) {
@@ -4257,12 +4391,16 @@ function nameInSentence(label) {
 var plural = (w) => /(s|x|ch|sh)$/.test(w) ? `${w}es` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`;
 var NUMBERS = ["", "", "two", "three", "four", "five", "six", "seven", "eight"];
 function groupNames(labels) {
+  const base = (l) => l.replace(/\s*\([^)]*\)$/, "");
+  const byBase = /* @__PURE__ */ new Map();
+  for (const l of labels) byBase.set(base(l), (byBase.get(base(l)) ?? 0) + 1);
+  labels = labels.map((l) => l !== base(l) && byBase.get(base(l)) > 1 ? base(l) : l);
   const counts2 = /* @__PURE__ */ new Map();
   for (const l of labels) counts2.set(l, (counts2.get(l) ?? 0) + 1);
   return list([...counts2].map(([l, c]) => {
     if (c === 1) return nameInSentence(l);
-    const base = nameInSentence(l).replace(/^the /, "");
-    const m = /^(.*?)(\s*\(.*\))?$/.exec(base);
+    const base2 = nameInSentence(l).replace(/^the /, "");
+    const m = /^(.*?)(\s*\(.*\))?$/.exec(base2);
     return `the ${NUMBERS[c] ?? c} ${plural(m[1])}${m[2] ?? ""}`;
   }));
 }
@@ -4317,18 +4455,39 @@ function stepGuide(p) {
     const side = k.split("|")[1];
     return `Glue ${groupNames(e.flaps)} to ${side}${list(e.targets.map(nameInSentence))}.`;
   });
+  const cues = stepCues(p);
+  const nameOf = (id) => byId.get(id)?.label ?? id;
   return p.steps.map((st) => {
+    const cue = cues[st.n - 1];
     const moving = p.panels.filter((x) => x.parent && (x.step ?? 1) === st.n);
+    const overOf = (x) => {
+      const ids = cue.covers.filter((c) => c.panel === x.id && byId.get(c.over)?.piece === x.piece).map((c) => c.over);
+      return ids.length ? `, over ${groupNames(ids.map(nameOf))}` : "";
+    };
     const groups = /* @__PURE__ */ new Map();
     for (const x of moving) {
-      const k = foldPhrase(x.angle ?? 0);
+      const k = foldPhrase(x.angle ?? 0) + overOf(x);
       groups.set(k, [...groups.get(k) ?? [], x]);
     }
     const actions = [];
     for (const [phrase, xs] of groups) actions.push(`Fold ${groupNames(xs.map((x) => x.label))} ${phrase}.`);
+    const tucked = cue.tucks.filter((t) => byId.get(t.panel)?.role === "tuck" && byId.get(t.panel)?.piece === byId.get(t.into)?.piece);
+    const intoGroups = /* @__PURE__ */ new Map();
+    for (const t of tucked) intoGroups.set(t.into, [...intoGroups.get(t.into) ?? [], t.panel]);
+    for (const [into, flaps] of intoGroups) {
+      const wall = nameInSentence(nameOf(into));
+      actions.push(`Slide ${groupNames([...new Set(flaps)].map(nameOf))} inside ${wall}, so ${wall} stays on the outside.`);
+    }
     actions.push(...glueLines(st.n));
     const pieces = p.pieces.filter((x) => x.pose && (x.poseStep ?? p.steps.length) === st.n);
-    return { n: st.n, title: st.label, actions, moving: moving.map((x) => x.id), pieces: pieces.map((x) => x.id) };
+    const pieceLabel = (id) => nameInSentence(pieceById.get(id)?.label ?? id);
+    for (const piece of pieces) {
+      const over = new Set(cue.covers.filter((c) => byId.get(c.panel)?.piece === piece.id && byId.get(c.over)?.piece !== piece.id).map((c) => byId.get(c.over).piece));
+      const into = new Set(cue.tucks.filter((c) => byId.get(c.panel)?.piece === piece.id && byId.get(c.into)?.piece !== piece.id).map((c) => byId.get(c.into).piece));
+      for (const o of over) actions.push(`Slide ${pieceLabel(piece.id)} over ${pieceLabel(o)}.`);
+      for (const o of into) if (!over.has(o)) actions.push(`Slide ${pieceLabel(piece.id)} inside ${pieceLabel(o)}.`);
+    }
+    return { n: st.n, title: st.label, actions, moving: moving.map((x) => x.id), pieces: pieces.map((x) => x.id), tucked: [...new Set(tucked.map((t) => t.panel))] };
   });
 }
 function stepGuideText(p) {

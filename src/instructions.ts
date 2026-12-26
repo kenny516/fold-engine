@@ -1,4 +1,5 @@
 import type { Pattern, Panel } from "./pattern.js";
+import { stepCues } from "./cues.js";
 
 export interface StepGuide {
   /** 1-based step number. */
@@ -11,6 +12,8 @@ export interface StepGuide {
   moving: string[];
   /** Pieces moved into place during this step. */
   pieces: string[];
+  /** Panels that slide in behind another panel during this step (a tuck flap going inside the front). */
+  tucked: string[];
 }
 
 export const FLAT_INSTRUCTION = "Cut out the pattern, crease every fold line and lay it printed side down. Each fold below goes \"in\", toward the unprinted side that becomes the inside, unless it says \"back\".";
@@ -26,6 +29,11 @@ const NUMBERS = ["", "", "two", "three", "four", "five", "six", "seven", "eight"
 
 /** "the corner glue flap" x4 -> "the four corner glue flaps"; distinct labels are listed. */
 function groupNames(labels: string[]): string {
+  // "Top dust flap (left)" and "Top dust flap (right)" together read as "the two top dust flaps"
+  const base = (l: string) => l.replace(/\s*\([^)]*\)$/, "");
+  const byBase = new Map<string, number>();
+  for (const l of labels) byBase.set(base(l), (byBase.get(base(l)) ?? 0) + 1);
+  labels = labels.map((l) => (l !== base(l) && byBase.get(base(l))! > 1 ? base(l) : l));
   const counts = new Map<string, number>();
   for (const l of labels) counts.set(l, (counts.get(l) ?? 0) + 1);
   return list([...counts].map(([l, c]) => {
@@ -90,18 +98,42 @@ export function stepGuide(p: Pattern): StepGuide[] {
     const side = k.split("|")[1];
     return `Glue ${groupNames(e.flaps)} to ${side}${list(e.targets.map(nameInSentence))}.`;
   });
+  const cues = stepCues(p);
+  const nameOf = (id: string) => byId.get(id)?.label ?? id;
   return p.steps.map((st) => {
+    const cue = cues[st.n - 1];
     const moving = p.panels.filter((x) => x.parent && (x.step ?? 1) === st.n);
+    // a folding panel that closes over panels already in place says so: "Fold the top lid in to a right angle, over the two top dust flaps."
+    const overOf = (x: Panel) => {
+      const ids = cue.covers.filter((c) => c.panel === x.id && byId.get(c.over)?.piece === x.piece).map((c) => c.over);
+      return ids.length ? `, over ${groupNames(ids.map(nameOf))}` : "";
+    };
     const groups = new Map<string, Panel[]>();
     for (const x of moving) {
-      const k = foldPhrase(x.angle ?? 0);
+      const k = foldPhrase(x.angle ?? 0) + overOf(x);
       groups.set(k, [...(groups.get(k) ?? []), x]);
     }
     const actions: string[] = [];
     for (const [phrase, xs] of groups) actions.push(`Fold ${groupNames(xs.map((x) => x.label))} ${phrase}.`);
+    // flaps that slide in behind a wall: "Slide the top tuck flap inside the front, so the front stays on the outside."
+    const tucked = cue.tucks.filter((t) => byId.get(t.panel)?.role === "tuck" && byId.get(t.panel)?.piece === byId.get(t.into)?.piece);
+    const intoGroups = new Map<string, string[]>();
+    for (const t of tucked) intoGroups.set(t.into, [...(intoGroups.get(t.into) ?? []), t.panel]);
+    for (const [into, flaps] of intoGroups) {
+      const wall = nameInSentence(nameOf(into));
+      actions.push(`Slide ${groupNames([...new Set(flaps)].map(nameOf))} inside ${wall}, so ${wall} stays on the outside.`);
+    }
     actions.push(...glueLines(st.n));
     const pieces = p.pieces.filter((x) => x.pose && (x.poseStep ?? p.steps.length) === st.n);
-    return { n: st.n, title: st.label, actions, moving: moving.map((x) => x.id), pieces: pieces.map((x) => x.id) };
+    // whole pieces fitted together: "Slide the sleeve over the tray."
+    const pieceLabel = (id: string) => nameInSentence(pieceById.get(id)?.label ?? id);
+    for (const piece of pieces) {
+      const over = new Set(cue.covers.filter((c) => byId.get(c.panel)?.piece === piece.id && byId.get(c.over)?.piece !== piece.id).map((c) => byId.get(c.over)!.piece));
+      const into = new Set(cue.tucks.filter((c) => byId.get(c.panel)?.piece === piece.id && byId.get(c.into)?.piece !== piece.id).map((c) => byId.get(c.into)!.piece));
+      for (const o of over) actions.push(`Slide ${pieceLabel(piece.id)} over ${pieceLabel(o)}.`);
+      for (const o of into) if (!over.has(o)) actions.push(`Slide ${pieceLabel(piece.id)} inside ${pieceLabel(o)}.`);
+    }
+    return { n: st.n, title: st.label, actions, moving: moving.map((x) => x.id), pieces: pieces.map((x) => x.id), tucked: [...new Set(tucked.map((t) => t.panel))] };
   });
 }
 

@@ -25,7 +25,7 @@ export function HeroStage() {
     (async () => {
       const { FoldViewer } = await import("@/lib/viewer");
       if (!alive) return;
-      const v = new FoldViewer(el, { interactive: false, idleSpin: !reduced, padTop: 40, padBottom: 70, widthShare: 0.78, shadow: 0.3, speed: 1 / 0.85 });
+      const v = new FoldViewer(el, { interactive: false, cues: false, idleSpin: !reduced, padTop: 40, padBottom: 70, widthShare: 0.78, shadow: 0.3, speed: 1 / 0.85 });
       viewer = v;
       let current = 0;
       v.onState = (s) => alive && setCaption({ name: SHORT[SHOWCASE[current].id].name, label: s.label, share: s.u / s.steps });
