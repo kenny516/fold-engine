@@ -2901,7 +2901,7 @@ function stepCues(p) {
         const t = transforms(p, stepState(p, n - 1 + i / SAMPLES)).get(x.id);
         path.push(applyAffine(t, tip.at));
       }
-      arrows2.push({ panel: x.id, path, reach: tip.reach });
+      arrows2.push({ panel: x.id, path, reach: tip.reach, kind: "fold" });
     }
     for (const piece of p.pieces) {
       if (!piece.pose?.approach || (piece.poseStep ?? p.steps.length) !== n) continue;
@@ -2914,7 +2914,7 @@ function stepCues(p) {
         path.push(applyAffine(transforms(p, stepState(p, u2)).get(root2.id), c));
       }
       const ax = piece.pose.approach;
-      arrows2.push({ panel: root2.id, path, reach: Math.hypot(ax[0], ax[1], ax[2]) });
+      arrows2.push({ panel: root2.id, path, reach: Math.hypot(ax[0], ax[1], ax[2]), kind: "slide" });
     }
     const tucks = [], covers = [];
     const ghost = /* @__PURE__ */ new Set();
@@ -3252,42 +3252,108 @@ for (const panel of P.panels) {
     creaseLines.push({ line, panel });
   }
 }
-var ARROW = 16742973;
 var ARROW_DRAW_MS = 520;
 var GHOST_OPACITY = 0.38;
 var CUES = stepCues(P);
 var cueRoot = new THREE.Group();
 cueRoot.matrixAutoUpdate = false;
 scene.add(cueRoot);
+function flatArrow(path, reach, onTop = false) {
+  let len = 0;
+  for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
+  if (len < 4) return null;
+  const w = Math.max(1.1, Math.min(3.2, 0.42 * Math.sqrt(reach)));
+  const headLen = Math.min(w * 3.4, len * 0.4), headW = w * 2.7;
+  const curve = new THREE.CatmullRomCurve3(path);
+  const t0 = Math.min(0.06, 3 / len), t1 = 1 - headLen / len;
+  const N = 60;
+  const C = [], TAN = [], HALF = [];
+  for (let i = 0; i <= N; i++) {
+    const t = t0 + (t1 - t0) * i / N;
+    C.push(curve.getPointAt(t));
+    TAN.push(curve.getTangentAt(t));
+    HALF.push(w / 2 * (0.35 + 0.65 * Math.min(1, i / N / 0.25)));
+  }
+  const tip = curve.getPointAt(1);
+  const idx = [];
+  for (let i = 1; i <= N; i++) {
+    const a = (i - 1) * 2;
+    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const body = new THREE.BufferGeometry();
+  body.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array((N + 1) * 6), 3));
+  body.setIndex(idx);
+  const head = new THREE.BufferGeometry();
+  head.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+  const edgeB = new THREE.BufferGeometry();
+  edgeB.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array((2 * N + 2) * 3), 3));
+  const edgeH = new THREE.BufferGeometry();
+  edgeH.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(15), 3));
+  const fill2 = new THREE.MeshBasicMaterial({ color: 16513265, side: THREE.DoubleSide, transparent: true, opacity: 0, depthTest: !onTop });
+  const ink = new THREE.LineBasicMaterial({ color: 1516831, transparent: true, opacity: 0, depthTest: !onTop });
+  const bodyMesh = new THREE.Mesh(body, fill2), headMesh = new THREE.Mesh(head, fill2);
+  const edgeBody = new THREE.Line(edgeB, ink), edgeHead = new THREE.Line(edgeH, ink);
+  const group = new THREE.Group();
+  for (const o of [bodyMesh, headMesh, edgeBody, edgeHead]) {
+    o.renderOrder = onTop ? 7 : 3;
+    o.frustumCulled = false;
+    group.add(o);
+  }
+  group.visible = false;
+  const s = new THREE.Vector3(), v = new THREE.Vector3();
+  const side = (c, tan, eye) => {
+    s.crossVectors(tan, v.subVectors(eye, c));
+    if (s.lengthSq() < 1e-9) s.set(1, 0, 0);
+    return s.normalize();
+  };
+  return {
+    group,
+    fill: fill2,
+    ink,
+    geos: [body, head, edgeB, edgeH],
+    /** Turn the band toward the eye (given in the arrow's own frame). */
+    face(eye) {
+      const bp = body.attributes.position, ep = edgeB.attributes.position;
+      for (let i = 0; i <= N; i++) {
+        side(C[i], TAN[i], eye);
+        const h = HALF[i];
+        bp.setXYZ(2 * i, C[i].x + s.x * h, C[i].y + s.y * h, C[i].z + s.z * h);
+        bp.setXYZ(2 * i + 1, C[i].x - s.x * h, C[i].y - s.y * h, C[i].z - s.z * h);
+        ep.setXYZ(N - i, C[i].x + s.x * h, C[i].y + s.y * h, C[i].z + s.z * h);
+        ep.setXYZ(N + 1 + i, C[i].x - s.x * h, C[i].y - s.y * h, C[i].z - s.z * h);
+      }
+      bp.needsUpdate = ep.needsUpdate = true;
+      side(C[N], TAN[N], eye);
+      const hl = C[N].clone().addScaledVector(s, headW / 2), hr = C[N].clone().addScaledVector(s, -headW / 2);
+      const hp = head.attributes.position, eh = edgeH.attributes.position;
+      hp.setXYZ(0, hl.x, hl.y, hl.z);
+      hp.setXYZ(1, hr.x, hr.y, hr.z);
+      hp.setXYZ(2, tip.x, tip.y, tip.z);
+      const l = C[N].clone().addScaledVector(s, HALF[N]), r2 = C[N].clone().addScaledVector(s, -HALF[N]);
+      for (const [k, q] of [l, hl, tip, hr, r2].entries()) eh.setXYZ(k, q.x, q.y, q.z);
+      hp.needsUpdate = eh.needsUpdate = true;
+    },
+    /** Show the first share of the arrow (0..1), head last. */
+    reveal(k) {
+      const n = Math.max(0, Math.min(N, Math.round(N * k)));
+      body.setDrawRange(0, n * 6);
+      edgeB.setDrawRange(N - n, 2 * n + 2);
+      headMesh.visible = edgeHead.visible = k >= 0.999;
+    },
+    setOpacity(o) {
+      fill2.opacity = o;
+      ink.opacity = 0.9 * o;
+    }
+  };
+}
 var arrows = /* @__PURE__ */ new Map();
 for (const cue of CUES) {
   const list2 = [];
   for (const a of cue.arrows) {
-    const pts = a.path.map((q) => new THREE.Vector3(q[0], q[1], q[2]));
-    let len = 0;
-    for (let i = 1; i < pts.length; i++) len += pts[i].distanceTo(pts[i - 1]);
-    if (len < 4) continue;
-    const r2 = Math.max(0.55, Math.min(1.5, 0.22 * Math.sqrt(a.reach)));
-    const headLen = Math.min(r2 * 6.5, len * 0.35);
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const t0 = Math.min(0.08, 3 / len), t1 = 1 - headLen / len;
-    const body = [];
-    const N = 48;
-    for (let i = 0; i <= N; i++) body.push(curve.getPointAt(t0 + (t1 - t0) * i / N));
-    const mat = new THREE.MeshStandardMaterial({ color: ARROW, emissive: 8006152, emissiveIntensity: 0.55, roughness: 0.42, metalness: 0, transparent: true, opacity: 0 });
-    const tubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(body), N, r2, 10, false);
-    const headGeo = new THREE.ConeGeometry(r2 * 2.7, headLen, 18);
-    headGeo.translate(0, headLen / 2, 0);
-    const tube = new THREE.Mesh(tubeGeo, mat), head = new THREE.Mesh(headGeo, mat);
-    const base = body[body.length - 1];
-    head.position.copy(base);
-    head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getPointAt(1).sub(base).normalize());
-    tube.renderOrder = head.renderOrder = 3;
-    const group = new THREE.Group();
-    group.add(tube, head);
-    group.visible = false;
-    cueRoot.add(group);
-    list2.push({ group, tube, head, mat, count: tubeGeo.index ? tubeGeo.index.count : 0 });
+    const arrow = flatArrow(a.path.map((q) => new THREE.Vector3(q[0], q[1], q[2])), a.reach, a.kind === "slide");
+    if (!arrow) continue;
+    cueRoot.add(arrow.group);
+    list2.push(arrow);
   }
   arrows.set(cue.n, list2);
 }
@@ -3341,10 +3407,8 @@ function updateCues(x) {
     } else if (playing || x > 1e-3 && x < STEPS - 1e-3) w = cueWeight(x, cue.n);
     for (const a of arrows.get(cue.n) ?? []) {
       a.group.visible = w > 0.01;
-      a.mat.opacity = w;
-      const eased = 1 - Math.pow(1 - reveal, 3);
-      a.tube.geometry.setDrawRange(0, Math.max(0, Math.floor(a.count * eased / 6) * 6));
-      a.head.visible = reveal >= 0.999;
+      a.setOpacity(w);
+      a.reveal(1 - Math.pow(1 - reveal, 3));
     }
     if (w > 0.01) {
       for (const id of cue.ghost) {
@@ -3729,6 +3793,10 @@ function frame(now) {
   fill.position.copy(camera.position);
   fill.target.position.copy(controls.target);
   controls.update();
+  {
+    const eye = camera.position.clone().applyMatrix4(cueRoot.matrix.clone().invert());
+    for (const list2 of arrows.values()) for (const a of list2) if (a.group.visible) a.face(eye);
+  }
   updateUi();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

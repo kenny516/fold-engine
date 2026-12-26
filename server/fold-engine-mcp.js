@@ -4316,7 +4316,7 @@ function stepCues(p) {
         const t = transforms(p, stepState(p, n - 1 + i / SAMPLES)).get(x.id);
         path.push(applyAffine(t, tip.at));
       }
-      arrows.push({ panel: x.id, path, reach: tip.reach });
+      arrows.push({ panel: x.id, path, reach: tip.reach, kind: "fold" });
     }
     for (const piece of p.pieces) {
       if (!piece.pose?.approach || (piece.poseStep ?? p.steps.length) !== n) continue;
@@ -4329,7 +4329,7 @@ function stepCues(p) {
         path.push(applyAffine(transforms(p, stepState(p, u)).get(root.id), c));
       }
       const ax = piece.pose.approach;
-      arrows.push({ panel: root.id, path, reach: Math.hypot(ax[0], ax[1], ax[2]) });
+      arrows.push({ panel: root.id, path, reach: Math.hypot(ax[0], ax[1], ax[2]), kind: "slide" });
     }
     const tucks = [], covers = [];
     const ghost = /* @__PURE__ */ new Set();

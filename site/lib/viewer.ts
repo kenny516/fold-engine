@@ -8,8 +8,6 @@ import { transforms, stepState, stepCues } from "./engine.bundle.js";
 import type { Pattern, Panel, Affine, StepCue } from "./engine.bundle.js";
 
 const FOLD_BLUE = 0x1a94cf;
-/** Colour of the arrows that show which way each fold goes. */
-const ARROW = 0xff7a3d;
 /** How see-through a wall gets while a flap slides in behind it. */
 const GHOST_OPACITY = 0.38;
 /** Step-by-step: time the arrow takes to draw itself before the panels move. */
@@ -24,13 +22,87 @@ function cueWeight(u: number, s: number): number {
   return Math.min(up, down);
 }
 
-interface ArrowObj {
-  group: THREE.Group;
-  tube: THREE.Mesh;
-  head: THREE.Mesh;
-  mat: THREE.MeshStandardMaterial;
-  count: number;
+type ArrowObj = NonNullable<ReturnType<typeof flatArrow>>;
+
+/**
+ * A flat arrow, like the ones printed in assembly instructions: a band that follows the path with a sharp
+ * triangular head, turned to face the camera so it never shows edge-on. White with a dark ink edge, so it reads
+ * on kraft, white board and the cutting mat alike.
+ */
+function flatArrow(path: THREE.Vector3[], reach: number, onTop = false) {
+  let len = 0;
+  for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
+  if (len < 4) return null;
+  const w = Math.max(1.1, Math.min(3.2, 0.42 * Math.sqrt(reach))); // band width, mm
+  const headLen = Math.min(w * 3.4, len * 0.4), headW = w * 2.7;
+  const curve = new THREE.CatmullRomCurve3(path);
+  const t0 = Math.min(0.06, 3 / len), t1 = 1 - headLen / len;
+  const N = 60;
+  const C: THREE.Vector3[] = [], TAN: THREE.Vector3[] = [], HALF: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = t0 + ((t1 - t0) * i) / N;
+    C.push(curve.getPointAt(t)); TAN.push(curve.getTangentAt(t));
+    HALF.push((w / 2) * (0.35 + 0.65 * Math.min(1, i / N / 0.25))); // thin tail, full body
+  }
+  const tip = curve.getPointAt(1);
+  const idx: number[] = [];
+  for (let i = 1; i <= N; i++) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const body = new THREE.BufferGeometry();
+  body.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array((N + 1) * 6), 3));
+  body.setIndex(idx);
+  const head = new THREE.BufferGeometry();
+  head.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+  const edgeB = new THREE.BufferGeometry();
+  edgeB.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array((2 * N + 2) * 3), 3));
+  const edgeH = new THREE.BufferGeometry();
+  edgeH.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(15), 3));
+  const fill = new THREE.MeshBasicMaterial({ color: 0xfbf8f1, side: THREE.DoubleSide, transparent: true, opacity: 0, depthTest: !onTop });
+  const ink = new THREE.LineBasicMaterial({ color: 0x17251f, transparent: true, opacity: 0, depthTest: !onTop });
+  const bodyMesh = new THREE.Mesh(body, fill), headMesh = new THREE.Mesh(head, fill);
+  const edgeBody = new THREE.Line(edgeB, ink), edgeHead = new THREE.Line(edgeH, ink);
+  const group = new THREE.Group();
+  for (const o of [bodyMesh, headMesh, edgeBody, edgeHead]) { o.renderOrder = onTop ? 7 : 3; o.frustumCulled = false; group.add(o); }
+  group.visible = false;
+  const s = new THREE.Vector3(), v = new THREE.Vector3();
+  const side = (c: THREE.Vector3, tan: THREE.Vector3, eye: THREE.Vector3) => {
+    s.crossVectors(tan, v.subVectors(eye, c));
+    if (s.lengthSq() < 1e-9) s.set(1, 0, 0);
+    return s.normalize();
+  };
+  return {
+    group, fill, ink, geos: [body, head, edgeB, edgeH],
+    /** Turn the band toward the eye (given in the arrow's own frame). */
+    face(eye: THREE.Vector3) {
+      const bp = body.attributes.position as THREE.BufferAttribute, ep = edgeB.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i <= N; i++) {
+        side(C[i], TAN[i], eye);
+        const h = HALF[i];
+        bp.setXYZ(2 * i, C[i].x + s.x * h, C[i].y + s.y * h, C[i].z + s.z * h);
+        bp.setXYZ(2 * i + 1, C[i].x - s.x * h, C[i].y - s.y * h, C[i].z - s.z * h);
+        // edge: left side from head to tail, then right side from tail to head
+        ep.setXYZ(N - i, C[i].x + s.x * h, C[i].y + s.y * h, C[i].z + s.z * h);
+        ep.setXYZ(N + 1 + i, C[i].x - s.x * h, C[i].y - s.y * h, C[i].z - s.z * h);
+      }
+      bp.needsUpdate = ep.needsUpdate = true;
+      side(C[N], TAN[N], eye);
+      const hl = C[N].clone().addScaledVector(s, headW / 2), hr = C[N].clone().addScaledVector(s, -headW / 2);
+      const hp = head.attributes.position as THREE.BufferAttribute, eh = edgeH.attributes.position as THREE.BufferAttribute;
+      hp.setXYZ(0, hl.x, hl.y, hl.z); hp.setXYZ(1, hr.x, hr.y, hr.z); hp.setXYZ(2, tip.x, tip.y, tip.z);
+      const l = C[N].clone().addScaledVector(s, HALF[N]), r = C[N].clone().addScaledVector(s, -HALF[N]);
+      for (const [k, q] of [l, hl, tip, hr, r].entries()) eh.setXYZ(k, q.x, q.y, q.z);
+      hp.needsUpdate = eh.needsUpdate = true;
+    },
+    /** Show the first share of the arrow (0..1), head last. */
+    reveal(k: number) {
+      const n = Math.max(0, Math.min(N, Math.round(N * k)));
+      body.setDrawRange(0, n * 6);
+      edgeB.setDrawRange(N - n, 2 * n + 2);
+      headMesh.visible = edgeHead.visible = k >= 0.999;
+    },
+    setOpacity(o: number) { fill.opacity = o; ink.opacity = 0.9 * o; },
+  };
 }
+
 
 const FINISHES = {
   kraft: { out: 0xc4986a, inn: 0xcfab80, edge: 0x8f6a45, grain: 0.1, rough: 0.92 },
@@ -416,35 +488,11 @@ export class FoldViewer {
     for (const cue of this.cues) {
       const list: ArrowObj[] = [];
       for (const a of cue.arrows) {
-        const pts = a.path.map((q) => new THREE.Vector3(q[0], q[1], q[2]));
-        let len = 0;
-        for (let i = 1; i < pts.length; i++) len += pts[i].distanceTo(pts[i - 1]);
-        if (len < 4) continue;
-        const r = Math.max(0.55, Math.min(1.5, 0.22 * Math.sqrt(a.reach)));
-        const headLen = Math.min(r * 6.5, len * 0.35);
-        const curve = new THREE.CatmullRomCurve3(pts);
-        // trim the start a little and leave room for the head at the end
-        const t0 = Math.min(0.08, 3 / len), t1 = 1 - headLen / len;
-        const body: THREE.Vector3[] = [];
-        const N = 48;
-        for (let i = 0; i <= N; i++) body.push(curve.getPointAt(t0 + ((t1 - t0) * i) / N));
-        const mat = new THREE.MeshStandardMaterial({ color: ARROW, emissive: 0x7a2a08, emissiveIntensity: 0.55, roughness: 0.42, metalness: 0, transparent: true, opacity: 0 });
-        const tubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(body), N, r, 10, false);
-        const headGeo = new THREE.ConeGeometry(r * 2.7, headLen, 18);
-        headGeo.translate(0, headLen / 2, 0);
-        const tube = new THREE.Mesh(tubeGeo, mat);
-        const head = new THREE.Mesh(headGeo, mat);
-        const base = body[body.length - 1];
-        const tip = curve.getPointAt(1);
-        head.position.copy(base);
-        head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tip.clone().sub(base).normalize());
-        tube.renderOrder = head.renderOrder = 3;
-        const group = new THREE.Group();
-        group.add(tube, head);
-        group.visible = false;
-        this.cueRoot.add(group);
-        this.disposables.push(mat, tubeGeo, headGeo);
-        list.push({ group, tube, head, mat, count: tubeGeo.index ? tubeGeo.index.count : 0 });
+        const arrow = flatArrow(a.path.map((q) => new THREE.Vector3(q[0], q[1], q[2])), a.reach, a.kind === "slide");
+        if (!arrow) continue;
+        this.cueRoot.add(arrow.group);
+        this.disposables.push(arrow.fill, arrow.ink, ...arrow.geos);
+        list.push(arrow);
       }
       this.arrows.set(cue.n, list);
       for (const id of cue.xray) {
@@ -477,10 +525,8 @@ export class FoldViewer {
       }
       for (const a of this.arrows.get(cue.n) ?? []) {
         a.group.visible = w > 0.01;
-        a.mat.opacity = w;
-        const eased = 1 - Math.pow(1 - reveal, 3);
-        a.tube.geometry.setDrawRange(0, Math.max(0, Math.floor((a.count * eased) / 6) * 6));
-        a.head.visible = reveal >= 0.999;
+        a.setOpacity(w);
+        a.reveal(1 - Math.pow(1 - reveal, 3));
       }
       if (w > 0.01) for (const id of cue.ghost) ghost.set(id, Math.max(ghost.get(id) ?? 0, w));
     }
@@ -783,13 +829,21 @@ export class FoldViewer {
     this.fill.position.copy(this.camera.position);
     this.fill.target.position.copy(this.controls ? this.controls.target : this.target);
     this.controls?.update();
+    this.faceArrows();
     if (changed) this.emit();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Turn the visible arrows toward the camera. */
+  private faceArrows() {
+    const eye = this.camera.position.clone().applyMatrix4(this.cueRoot.matrix.clone().invert());
+    for (const list of this.arrows.values()) for (const a of list) if (a.group.visible) a.face(eye);
   }
 
   renderOnce() {
     if (!this.P) return;
     this.pose(this.u);
+    this.faceArrows();
     this.renderer.render(this.scene, this.camera);
   }
 

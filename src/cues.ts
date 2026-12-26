@@ -11,6 +11,8 @@ export interface FoldArrow {
   path: Vec3[];
   /** Size of the panel across its fold line (mm), to scale the arrow. */
   reach: number;
+  /** "slide": a whole piece moving into place (its arrow runs through other pieces, so viewers draw it on top). */
+  kind: "fold" | "slide";
 }
 
 /** `panel` ends up just inside `into` (between it and the middle of the box), so `into` hides it. */
@@ -95,7 +97,7 @@ export function stepCues(p: Pattern): StepCue[] {
         const t = transforms(p, stepState(p, n - 1 + i / SAMPLES)).get(x.id)!;
         path.push(applyAffine(t, tip.at));
       }
-      arrows.push({ panel: x.id, path, reach: tip.reach });
+      arrows.push({ panel: x.id, path, reach: tip.reach, kind: "fold" });
     }
     // whole pieces that slide into place (lid on, drawer in): arrow along the last, straight part of the move
     for (const piece of p.pieces) {
@@ -109,7 +111,7 @@ export function stepCues(p: Pattern): StepCue[] {
         path.push(applyAffine(transforms(p, stepState(p, u)).get(root.id)!, c));
       }
       const ax = piece.pose.approach;
-      arrows.push({ panel: root.id, path, reach: Math.hypot(ax[0], ax[1], ax[2]) });
+      arrows.push({ panel: root.id, path, reach: Math.hypot(ax[0], ax[1], ax[2]), kind: "slide" });
     }
 
     // which moved panel ends up against which still one, and on which side
