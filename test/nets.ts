@@ -43,3 +43,28 @@ export const tuckNet = {
     { say: "Close the top", folds: ["dRt", "dLt", "ttuck", "top"] },
   ],
 };
+
+/** Hexagonal gift box: a tube of six walls folded at 60°, a hexagon lid at each end with a tuck flap. */
+export const hexNet = {
+  name: "Hexagon box, 30 mm sides, 60 mm high", front: "w3",
+  panels: [
+    { id: "w3", label: "Side 4", width: 30, height: 60 },
+    { id: "w2", label: "Side 3", on: "w3", edge: "left", height: 30, fold: 60 },
+    { id: "w1", label: "Side 2", on: "w2", edge: "left", height: 30, fold: 60 },
+    { id: "w0", label: "Side 1", on: "w1", edge: "left", height: 30, fold: 60 },
+    { id: "w4", label: "Side 5", on: "w3", edge: "right", height: 30, fold: 60 },
+    { id: "w5", label: "Side 6", on: "w4", edge: "right", height: 30, fold: 60 },
+    { id: "glue", label: "Glue flap", on: "w0", edge: "left", height: 10, taper: 4, fold: 60, glueTo: "w5" },
+    { id: "top", label: "Top lid", role: "lid", on: "w3", edge: "top", sides: 6 },
+    { id: "ttuck", label: "Top tuck flap", role: "tuck", on: "top", edge: "e3", height: 14, inset: 0.6, taper: 1.5, round: 4, layer: 2 },
+    { id: "bot", label: "Bottom lid", role: "lid", on: "w3", edge: "bottom", sides: 6 },
+    { id: "btuck", label: "Bottom tuck flap", role: "tuck", on: "bot", edge: "e3", height: 14, inset: 0.6, taper: 1.5, round: 4, layer: 2 },
+  ],
+  seams: [["w5.right", "w0.left"]],
+  steps: [
+    { say: "Fold the glue flap in", folds: ["glue"] },
+    { say: "Fold the six sides into a tube and glue it", folds: ["w2", "w1", "w0", "w4", "w5"] },
+    { say: "Close the bottom", folds: ["btuck", "bot"] },
+    { say: "Close the top", folds: ["ttuck", "top"] },
+  ],
+};

@@ -1713,7 +1713,7 @@ var require_polygon_clipping_cjs = __commonJS({
       }
       return operation.run("union", geom, moreGeoms);
     };
-    var intersection = function(geom) {
+    var intersection2 = function(geom) {
       for (var _len2 = arguments.length, moreGeoms = new Array(_len2 > 1 ? _len2 - 1 : 0), _key2 = 1; _key2 < _len2; _key2++) {
         moreGeoms[_key2 - 1] = arguments[_key2];
       }
@@ -1733,7 +1733,7 @@ var require_polygon_clipping_cjs = __commonJS({
     };
     var index = {
       union: union2,
-      intersection,
+      intersection: intersection2,
       xor,
       difference
     };
@@ -2560,6 +2560,13 @@ function intersectionArea(a, b) {
     return 0;
   }
 }
+function intersection(a, b) {
+  try {
+    return import_polygon_clipping.default.intersection(toGeom(a), toGeom(b)).map((pg) => pg[0].slice(0, -1));
+  } catch {
+    return [];
+  }
+}
 function differenceArea(a, b) {
   try {
     return multiArea(import_polygon_clipping.default.difference(toGeom(a), toGeom(b)));
@@ -3354,16 +3361,16 @@ function posePiece(piece, s) {
     if (s < k) {
       const q2 = smooth(s / k);
       const rot3 = rotationAbout(pose.pivot, pose.axis, q2 * pose.angle * Math.PI / 180);
-      const lift2 = (pose.lift ?? 0) * Math.sin(Math.PI * q2);
-      return compose(translation([a[0] * q2, a[1] * q2, a[2] * q2 - lift2]), rot3);
+      const lift3 = (pose.lift ?? 0) * Math.sin(Math.PI * q2);
+      return compose(translation([a[0] * q2, a[1] * q2, a[2] * q2 - lift3]), rot3);
     }
     const q = smooth((s - k) / (1 - k));
     const rot2 = rotationAbout(pose.pivot, pose.axis, pose.angle * Math.PI / 180);
     return compose(translation([a[0] + (tr[0] - a[0]) * q, a[1] + (tr[1] - a[1]) * q, a[2] + (tr[2] - a[2]) * q]), rot2);
   }
   const rot = rotationAbout(pose.pivot, pose.axis, s * pose.angle * Math.PI / 180);
-  const lift = (pose.lift ?? 0) * Math.sin(Math.PI * s);
-  return compose(translation([tr[0] * s, tr[1] * s, tr[2] * s - lift]), rot);
+  const lift2 = (pose.lift ?? 0) * Math.sin(Math.PI * s);
+  return compose(translation([tr[0] * s, tr[1] * s, tr[2] * s - lift2]), rot);
 }
 var smooth = (x) => x * x * (3 - 2 * x);
 function transforms(p, state = ASSEMBLED) {
@@ -3494,6 +3501,323 @@ function totalLength(segs) {
   return segs.reduce((s, x) => s + dist2(x.a, x.b), 0);
 }
 
+// src/closure.ts
+var TUCK_MIN = 8;
+function basis(n) {
+  const ref = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const u = norm3(cross3(n, ref));
+  return [u, cross3(n, u)];
+}
+var proj = (pts, o, u, v) => pts.map((q) => {
+  const d = sub3(q, o);
+  return [dot3(d, u), dot3(d, v)];
+});
+var lift = (c, o, u, v) => add3(o, add3(scale3(u, c[0]), scale3(v, c[1])));
+function unapply(m, q) {
+  const d = sub3(q, m.t), r = m.r;
+  return [r[0] * d[0] + r[3] * d[1] + r[6] * d[2], r[1] * d[0] + r[4] * d[1] + r[7] * d[2], r[2] * d[0] + r[5] * d[1] + r[8] * d[2]];
+}
+function extent(polys, dir) {
+  let lo = Infinity, hi = -Infinity;
+  for (const poly of polys) for (const q of poly) {
+    const s = q[0] * dir[0] + q[1] * dir[1];
+    lo = Math.min(lo, s);
+    hi = Math.max(hi, s);
+  }
+  return hi > lo ? hi - lo : 0;
+}
+function hingeDepth(panel) {
+  if (!panel.hinge) return 0;
+  const { a, b } = panel.hinge;
+  const ux = b[0] - a[0], uy = b[1] - a[1], l = Math.hypot(ux, uy) || 1;
+  return Math.max(...panel.outline.map((q) => Math.abs((ux * (q[1] - a[1]) - uy * (q[0] - a[0])) / l)));
+}
+function checkClosure(p, T, tol) {
+  const issues = [];
+  const t = p.material.thickness;
+  const byId = new Map(p.panels.map((x) => [x.id, x]));
+  const label = (id) => byId.get(id)?.label ?? id;
+  const children = /* @__PURE__ */ new Map();
+  for (const x of p.panels) if (x.parent) children.set(x.parent, [...children.get(x.parent) ?? [], x.id]);
+  const subtree = (id) => {
+    const out = /* @__PURE__ */ new Set([id]);
+    const stack = [id];
+    while (stack.length) for (const c of children.get(stack.pop()) ?? []) if (!out.has(c)) {
+      out.add(c);
+      stack.push(c);
+    }
+    return out;
+  };
+  const geo = new Map(p.panels.map((x) => {
+    const m = T.get(x.id);
+    return [x.id, { panel: x, m, pts: x.outline.map((q) => applyAffine(m, to3(q))), normal: printedNormal(m) }];
+  }));
+  const glued = new Set(p.glue.flatMap((g) => [`${g.flap}|${g.target}`, `${g.target}|${g.flap}`]));
+  const contacts = [];
+  const list2 = [...geo.values()];
+  for (let i = 0; i < list2.length; i++) {
+    for (let j = 0; j < list2.length; j++) {
+      if (i === j) continue;
+      const X = list2[i], D = list2[j];
+      if ((X.panel.layer ?? 0) === (D.panel.layer ?? 0)) continue;
+      if (glued.has(`${X.panel.id}|${D.panel.id}`)) continue;
+      if (len3(cross3(X.normal, D.normal)) > 1e-3) continue;
+      if (Math.abs(dot3(sub3(X.pts[0], D.pts[0]), D.normal)) > 0.1) continue;
+      const [u, v] = basis(D.normal);
+      const o = D.pts[0];
+      const polys = intersection(proj(X.pts, o, u, v), proj(D.pts, o, u, v)).filter((q) => area2(q) > 0.05);
+      const a = polys.reduce((s, q) => s + area2(q), 0);
+      if (a < 1) continue;
+      contacts.push({ x: X.panel.id, d: D.panel.id, polys, area: a, o, u, v });
+    }
+  }
+  const holds = /* @__PURE__ */ new Map();
+  const deps = /* @__PURE__ */ new Map();
+  for (const P2 of p.panels) {
+    if (!P2.parent) {
+      holds.set(P2.id, { panel: P2.id, held: true, how: "root" });
+      continue;
+    }
+    const ang = Math.abs(P2.angle ?? 0);
+    if (ang < 1) {
+      holds.set(P2.id, { panel: P2.id, held: true, how: "flat" });
+      continue;
+    }
+    const S = subtree(P2.id);
+    const g = p.glue.find((x) => S.has(x.flap) !== S.has(x.target));
+    if (g) {
+      holds.set(P2.id, { panel: P2.id, held: true, how: "glue", via: S.has(g.flap) ? g.flap : g.target, by: S.has(g.flap) ? g.target : g.flap });
+      continue;
+    }
+    const mine = contacts.filter((c) => S.has(c.x) && !S.has(c.d));
+    if (!mine.length) continue;
+    const delta = Math.min(2, ang / 2);
+    const opened = transforms(p, { fold: (x) => x.id === P2.id ? 1 - delta / ang : 1, pose: () => 1 });
+    const blocking = [];
+    for (const c of mine) {
+      const X = geo.get(c.x), D = geo.get(c.d);
+      let best = -Infinity;
+      for (const poly of c.polys) for (const pt of [...poly, centroid(poly)]) {
+        const q = lift(pt, c.o, c.u, c.v);
+        const mv = sub3(applyAffine(opened.get(c.x), unapply(X.m, q)), q);
+        const s = dot3(mv, D.normal);
+        const toward = (X.panel.layer ?? 0) > (D.panel.layer ?? 0) ? s : -s;
+        const l = len3(mv);
+        if (l > 1e-6) best = Math.max(best, toward > 1e-3 && toward > 0.01 * l ? toward : -1);
+      }
+      if (best > 0) blocking.push({ d: c.d, via: c.x, c });
+    }
+    if (blocking.length) deps.set(P2.id, blocking);
+  }
+  const isHeld = (id) => holds.get(id)?.held === true;
+  const settle = () => {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const [id, ds] of deps) {
+        if (isHeld(id)) continue;
+        const ok = ds.filter((x) => isHeld(x.d)).sort((a, b) => b.c.area - a.c.area)[0];
+        if (ok) {
+          holds.set(id, { panel: id, held: true, how: ok.via === id ? "under" : "tuck", by: ok.d, via: ok.via });
+          changed = true;
+        }
+      }
+    }
+  };
+  settle();
+  const loose = p.panels.filter((x) => !isHeld(x.id));
+  const looseSet = new Set(loose.map((x) => x.id));
+  const ancestorLoose = (x) => {
+    let q = x.parent;
+    while (q) {
+      if (looseSet.has(q)) return true;
+      q = byId.get(q)?.parent;
+    }
+    return false;
+  };
+  for (const P2 of loose) {
+    holds.set(P2.id, { panel: P2.id, held: false });
+    if (ancestorLoose(P2)) continue;
+    if (deps.get(P2.id)?.some((x) => looseSet.has(x.d))) continue;
+    const S = subtree(P2.id);
+    const tuck = [...S].map((id) => byId.get(id)).find((x) => x.role === "tuck");
+    const name = P2.label;
+    if ((P2.role === "lid" || P2.role === "base") && tuck) {
+      issues.push({
+        severity: "error",
+        code: "TUCK_NOT_ENGAGED",
+        panels: [P2.id, tuck.id],
+        message: `${tuck.label} does not slide inside a wall once closed, so nothing holds ${name} shut.`,
+        fix: `Put the tuck flap on the edge of ${name} opposite its fold, folded 90\xB0 so it goes down along the inside of a wall, one layer further in than that wall (layer 1, or 2 over glued flaps).`
+      });
+    } else if (P2.role === "lid") {
+      issues.push({
+        severity: "error",
+        code: "LID_NOT_HELD",
+        panels: [P2.id],
+        message: `Nothing holds ${name} shut: board springs back, so it will open on its own.`,
+        fix: `Add a tuck flap on its free edge that slides inside a wall (${tuckSize(P2)} mm deep, a little narrower than the edge), glue it shut with a flap, or close it under another panel.`
+      });
+    } else if (P2.role === "base") {
+      issues.push({
+        severity: "error",
+        code: "BASE_NOT_HELD",
+        panels: [P2.id],
+        message: `Nothing holds ${name} shut: it will drop open under the weight of what is inside.`,
+        fix: "Glue it with a flap (glued crash-lock bottoms hold this way, the strongest), or give it a tuck flap that slides inside a wall and dust flaps under it, for light contents."
+      });
+    } else if (P2.role === "wall" || P2.role === "header") {
+      issues.push({
+        severity: "error",
+        code: "WALL_NOT_HELD",
+        panels: [P2.id],
+        message: `${name} is not attached to the rest of the box once folded: nothing stops it falling open.`,
+        fix: `Glue it: add a glue flap on ${P2.parent ? "the wall next to it" : "a neighbour"} that sticks to it (glueTo), or one on ${name} that sticks to its neighbour.`
+      });
+    } else {
+      issues.push({
+        severity: "warning",
+        code: "FLAP_NOT_HELD",
+        panels: [P2.id],
+        message: `${name} is not held once folded: it will spring back${P2.role === "dust" ? " and push the lid up" : ""}.`,
+        fix: P2.role === "glue" ? `Say which panel it is glued to (glueTo).` : P2.role === "dust" ? "Close a lid over it, or glue it." : "Glue it, tuck it under another panel, or leave it out."
+      });
+    }
+  }
+  for (const h of holds.values()) {
+    if (h.how !== "tuck" || !h.via || !h.by) continue;
+    const P2 = byId.get(h.panel), X = byId.get(h.via);
+    if (P2.role !== "lid" && P2.role !== "base") continue;
+    const c = deps.get(h.panel).find((x) => x.via === h.via && x.d === h.by).c;
+    const G = geo.get(X.id);
+    if (!X.hinge) continue;
+    const ha = applyAffine(G.m, to3(X.hinge.a)), hb = applyAffine(G.m, to3(X.hinge.b));
+    const h3 = norm3(sub3(hb, ha));
+    const along = [dot3(h3, c.u), dot3(h3, c.v)];
+    const n = geo.get(h.by).normal;
+    const d3 = norm3(cross3(n, h3));
+    const across = [dot3(d3, c.u), dot3(d3, c.v)];
+    const depth = extent(c.polys, across);
+    h.depth = Math.round(depth * 10) / 10;
+    const wall = byId.get(h.by);
+    const wallWidth = extent([proj(geo.get(h.by).pts, c.o, c.u, c.v)], along);
+    const width = extent(c.polys, along);
+    const shortAlready = X.role === "tuck" && hingeDepth(X) < 7;
+    if (depth < TUCK_MIN - 0.05 && !shortAlready) {
+      issues.push({
+        severity: "warning",
+        code: "TUCK_SHALLOW",
+        panels: [X.id],
+        value: depth,
+        message: `${X.label} goes only ${depth.toFixed(1)} mm into ${wall.label}, too little to keep ${P2.label} shut when the box is handled.`,
+        fix: `Make it ${tuckSize(P2)} mm deep.`
+      });
+    }
+    if (wallWidth > 0 && width < 0.6 * wallWidth) {
+      issues.push({
+        severity: "warning",
+        code: "TUCK_NARROW",
+        panels: [X.id],
+        value: width,
+        message: `${X.label} covers only ${Math.round(100 * width / wallWidth)}% of the width of ${wall.label}: ${P2.label} will twist and its corners lift.`,
+        fix: `Make it nearly as wide as the edge it hangs from, leaving ${Math.max(0.5, Math.round(t * 15) / 10)} mm at each end.`
+      });
+    }
+  }
+  const caps = [];
+  for (const piece of p.pieces) {
+    const root = byId.get(piece.root);
+    if (!piece.pose || !root || root.role !== "base") continue;
+    const axis = geo.get(root.id).normal;
+    const walls = p.panels.filter((x) => x.piece === piece.id && x.role === "wall");
+    const others2 = p.panels.filter((x) => x.piece !== piece.id && x.role === "wall");
+    let best = Infinity, gap = 0, found = 0, baseH = 0;
+    for (const w of walls) {
+      const W = geo.get(w.id);
+      const [u, v] = basis(W.normal);
+      const ax = [dot3(axis, u), dot3(axis, v)];
+      let wallBest = 0, wallGap = 0;
+      for (const o of others2) {
+        const O = geo.get(o.id);
+        if (len3(cross3(W.normal, O.normal)) > 1e-3) continue;
+        const dist = Math.abs(dot3(sub3(O.pts[0], W.pts[0]), W.normal));
+        if (dist < 0.05 || dist > t + 10 + tol) continue;
+        const polys = intersection(proj(W.pts, W.pts[0], u, v), proj(O.pts, W.pts[0], u, v)).filter((q) => area2(q) > 0.05);
+        if (!polys.length) continue;
+        const dpt = extent(polys, ax);
+        if (dpt > wallBest) {
+          wallBest = dpt;
+          wallGap = dist - t;
+          baseH = Math.max(baseH, extent([proj(O.pts, W.pts[0], u, v)], ax));
+        }
+      }
+      if (wallBest > 0) {
+        found++;
+        if (wallBest < best) {
+          best = wallBest;
+          gap = wallGap;
+        } else gap = Math.max(gap, wallGap);
+      }
+    }
+    if (!walls.length) continue;
+    if (!found) {
+      issues.push({
+        severity: "error",
+        code: "LID_NOT_ON_BASE",
+        panels: walls.map((x) => x.id),
+        message: `${piece.label} does not fit over the walls of the base once put on.`,
+        fix: "Make the lid one board thickness plus a little play (0.3 to 1 mm) bigger than the base on each side."
+      });
+      continue;
+    }
+    const need = Math.min(baseH, Math.max(10, 0.2 * baseH));
+    if (best < need - 0.05) {
+      issues.push({
+        severity: "warning",
+        code: "LID_SHALLOW",
+        panels: walls.map((x) => x.id),
+        value: best,
+        message: `${piece.label} goes only ${best.toFixed(1)} mm over the base: it will slide off when the box is tilted.`,
+        fix: `Make the lid walls at least ${Math.ceil(need)} mm deep.`
+      });
+    }
+    if (gap > 2) {
+      issues.push({
+        severity: "warning",
+        code: "LID_LOOSE",
+        panels: walls.map((x) => x.id),
+        value: gap,
+        message: `${piece.label} has ${gap.toFixed(1)} mm of play on each side: it will rattle and fall off easily.`,
+        fix: "Leave 0.3 to 1 mm of play between the lid and the base."
+      });
+    }
+    caps.push(`${piece.label} goes ${Math.round(best)} mm over the base`);
+  }
+  const all = [...holds.values()];
+  const closures = all.filter((h) => {
+    const x = byId.get(h.panel);
+    return h.held && (x.role === "lid" || x.role === "base") && h.how !== "root";
+  });
+  const parts = closures.map((h) => {
+    const x = byId.get(h.panel);
+    if (h.how === "tuck") return `${x.label}: ${label(h.via).toLowerCase()} ${(h.depth ?? 0) >= 10 ? Math.round(h.depth ?? 0) : h.depth} mm inside ${label(h.by)}`;
+    if (h.how === "glue") return `${x.label}: glued`;
+    return `${x.label}: under ${label(h.by)}`;
+  });
+  parts.push(...caps);
+  const others = all.filter((h) => h.held && h.how !== "root" && h.how !== "flat" && !closures.includes(h)).length;
+  const looseFlaps = all.filter((h) => !h.held).length;
+  const detail = [
+    ...parts,
+    others ? `${others} other fold${others === 1 ? "" : "s"} held by glue or by the panel over ${others === 1 ? "it" : "them"}` : "",
+    looseFlaps ? `${looseFlaps} loose flap${looseFlaps === 1 ? "" : "s"}` : ""
+  ].filter(Boolean).join("; ") || "nothing to hold";
+  return { issues, holds: all, detail };
+}
+function tuckSize(lid) {
+  return Math.round(Math.max(10, Math.min(25, hingeDepth(lid) / 3)));
+}
+
 // src/validate.ts
 var SHEETS = {
   A4: [210, 297],
@@ -3505,7 +3829,7 @@ var SHEETS = {
   "cricut-12x24": [304.8, 609.6],
   "silhouette-12x12": [304.8, 304.8]
 };
-function basis(n) {
+function basis2(n) {
   const ref = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
   const u = norm3(cross3(n, ref));
   return [u, cross3(n, u)];
@@ -3544,7 +3868,7 @@ function trisIntersect(A, B) {
   for (let i = 0; i < 3; i++) if (segHitsTri(B[i], B[(i + 1) % 3], A[0], A[1], A[2])) return true;
   return false;
 }
-function hingeDepth(panel) {
+function hingeDepth2(panel) {
   if (!panel.hinge) return Infinity;
   const { a, b } = panel.hinge;
   const u = norm2(sub2(b, a));
@@ -3645,7 +3969,7 @@ function validate(p, opts = {}) {
     }
   }
   for (const panel of p.panels) {
-    const d = hingeDepth(panel);
+    const d = hingeDepth2(panel);
     if (panel.role === "glue" && d < 8) add({ severity: "warning", code: "GLUE_FLAP_NARROW", message: `${panel.label} is only ${d.toFixed(1)} mm wide; glue flaps under 8 mm tend to peel.`, panels: [panel.id], value: d });
     if (panel.role === "tuck" && d < 7) add({ severity: "warning", code: "TUCK_SHORT", message: `${panel.label} is only ${d.toFixed(1)} mm deep and may not hold the lid shut.`, panels: [panel.id], value: d });
     const w = minWidth(panel.outline);
@@ -3704,7 +4028,7 @@ function validate(p, opts = {}) {
       add({ severity: "error", code: "GLUE_NOT_FLAT", message: `${A.panel.label} does not lie flat against ${B.panel.label} once folded (${off.toFixed(1)} mm off).`, panels: [g.flap, g.target], value: off, fix: "Check which panel the flap is glued to and the fold angles on the way." });
       continue;
     }
-    const [u, v] = basis(B.normal);
+    const [u, v] = basis2(B.normal);
     const pa = project(A.pts, B.pts[0], u, v), pb = project(B.pts, B.pts[0], u, v);
     const outside = differenceArea(pa, pb), total = area2(pa);
     const ov = total - outside;
@@ -3763,7 +4087,7 @@ function validate(p, opts = {}) {
       if (parallel) {
         const off = Math.abs(dot3(sub3(B.pts[0], A.pts[0]), A.normal));
         if (off > 0.05) continue;
-        const [u, v] = basis(A.normal);
+        const [u, v] = basis2(A.normal);
         const ov = intersectionArea(project(A.pts, A.pts[0], u, v), project(B.pts, A.pts[0], u, v));
         if (ov < 1) continue;
         if (gluePairs.has(`${A.panel.id}|${B.panel.id}`)) continue;
@@ -3787,6 +4111,12 @@ function validate(p, opts = {}) {
     }
   }
   check("Nothing goes through anything", n0, () => `${stacked} stacked pair${stacked === 1 ? "" : "s"} in the right order`);
+  if (p.kind !== "card") {
+    n0 = issues.length;
+    const closure = checkClosure(p, T, tol);
+    issues.push(...closure.issues);
+    check("Stays shut once closed", n0, () => closure.detail);
+  }
   n0 = issues.length;
   const pieceMeasures = [];
   for (const piece of p.pieces) {
@@ -4270,7 +4600,7 @@ function inside(poly, q) {
   return c;
 }
 var same = (a, b) => a.r.every((x, i) => Math.abs(x - b.r[i]) < 1e-6) && a.t.every((x, i) => Math.abs(x - b.t[i]) < 1e-4);
-function guidePoint(panel, lift, T) {
+function guidePoint(panel, lift2, T) {
   if (!panel.hinge) return null;
   const { a, b } = panel.hinge;
   const ax = sub2(b, a);
@@ -4290,7 +4620,7 @@ function guidePoint(panel, lift, T) {
     hi = Math.max(hi, t);
   }
   const along = (lo + hi) / 2, out = reach * 0.72;
-  const z = -(panel.layer ?? 0) * T * 1.02 + Math.max(lift, reach * 0.07);
+  const z = -(panel.layer ?? 0) * T * 1.02 + Math.max(lift2, reach * 0.07);
   return { at: [a[0] + u[0] * along + n[0] * out, a[1] + u[1] * along + n[1] * out, z], reach };
 }
 function stepCues(p) {

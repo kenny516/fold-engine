@@ -56,8 +56,12 @@ outlines, folds the net in 3D and checks it like a template. Change the net unti
 - "CANNOT BE BUILT": the net itself is wrong (unknown edge, a panel wider than its edge). Fix what it says.
 - "NOT READY": it folds, but something collides, overlaps on the flat sheet, misses or stays open. Each issue
   names the panels and says what to change. "Open edges" lists the edges of walls, bases and lids that nothing
-  closes against: fine for an opening, a missing panel otherwise. Nothing checks yet that a lid or a base is held
-  shut: give it a tuck flap, glue or a lock. "end up side by side N mm apart" means a size is off by about N mm.
+  closes against: fine for an opening, a missing panel otherwise. "end up side by side N mm apart" means a size is off by about N mm.
+- "Stays shut once closed": board springs back, so every fold must be held by something. Glue holds it; so does
+  lying against a held panel on the side it would open toward (a tuck flap inside a wall, one layer further in;
+  dust flaps under the lid). A bottom for heavy contents is best glued. LID_NOT_HELD, BASE_NOT_HELD
+  and WALL_NOT_HELD mean nothing holds that panel; TUCK_NOT_ENGAGED means its tuck flap misses the walls;
+  TUCK_SHALLOW and TUCK_NARROW mean the tuck goes in too little or covers too little of the wall.
 - Common fixes: flaps that overlap on the flat sheet need a taper; a lid that misses needs the size of the
   opening; a tuck that collides is too long; a tube that does not close needs its folds to add up to 360.
 

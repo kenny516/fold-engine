@@ -3,6 +3,7 @@ import { area, isSimple, segmentOnBoundary, intersectionArea, differenceArea, un
 import { transforms, printedNormal, topoOrder, ASSEMBLED, FOLDED } from "./fold.js";
 import { cutSegments, creases, totalLength } from "./lines.js";
 import type { Pattern, Panel } from "./pattern.js";
+import { checkClosure } from "./closure.js";
 
 export type Severity = "error" | "warning" | "info";
 
@@ -355,7 +356,15 @@ export function validate(p: Pattern, opts: ValidateOptions = {}): Report {
   }
   check("Nothing goes through anything", n0, () => `${stacked} stacked pair${stacked === 1 ? "" : "s"} in the right order`);
 
-  // 9. Size and closure of each piece
+  // 9. Stays shut: every fold is kept in place by glue, a tuck or the panel over it
+  if (p.kind !== "card") {
+    n0 = issues.length;
+    const closure = checkClosure(p, T, tol);
+    issues.push(...closure.issues);
+    check("Stays shut once closed", n0, () => closure.detail);
+  }
+
+  // 10. Size and closure of each piece
   n0 = issues.length;
   const pieceMeasures: PieceMeasure[] = [];
   for (const piece of p.pieces) {

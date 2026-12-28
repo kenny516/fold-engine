@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New check, "Stays shut once closed": board springs back, so the checker now makes sure every fold is held once the box is closed: by glue, by lying against a held panel on the side it would open toward (a tuck flap inside a wall, dust flaps under the lid), or, for a lid piece, by going far enough over its base. It opens every fold by two degrees and looks which way each panel moves, so it works on your own nets as well as on the templates.
+- New issue codes, each with a fix: LID_NOT_HELD, BASE_NOT_HELD, WALL_NOT_HELD, TUCK_NOT_ENGAGED (errors); FLAP_NOT_HELD, TUCK_SHALLOW, TUCK_NARROW, LID_SHALLOW, LID_LOOSE (warnings); LID_NOT_ON_BASE (error).
+
 ## 0.3.1: first public release
 
 The first version published on GitHub. It includes everything below: 0.1.0 to 0.3.0 were

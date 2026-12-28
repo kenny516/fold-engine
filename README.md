@@ -67,8 +67,10 @@ Pick the one that fits you. All of them run the same engine.
 - **A fold checker** that folds the pattern rigidly in 3D and verifies:
   fold lines sit on both panels, nothing overlaps on the flat sheet, closing edges meet,
   glue flaps lie flat on their target, lids fit the opening, no panel goes through another,
-  stacked flaps are in a possible order, internal flaps stay inside, the folded size matches,
-  every side that should be closed is closed, and the layout fits the sheet.
+  stacked flaps are in a possible order, internal flaps stay inside, every lid, bottom, wall and
+  flap is held shut once folded (glue, a tuck flap deep enough inside a wall, a panel over it, a lid
+  deep enough over its base), the folded size matches, every side that
+  should be closed is closed, and the layout fits the sheet.
 - **Exports**: printable SVG dieline (cut, fold, glue, labels, legend), Cricut / Silhouette SVG,
   laser SVG (red cut, blue score), DXF R12 for LightBurn / CAD, the pattern as JSON.
 - **Your own shapes**: when no template fits, describe the net panel by panel ("a 30 mm wall on
@@ -317,7 +319,9 @@ tests; each one either passes or reports problems that come with a fix.
 Worth knowing before you cut a hundred boxes:
 
 - The checks are geometric. Panels are rigid and board thickness is compensated with simple
-  offsets, so curved folds, crash-lock bottoms that spring open and board strength are not modelled.
+  offsets, so curved folds and board strength are not modelled. The "stays shut" check sees
+  glue, tuck flaps and panels lying over panels, but not friction notches, lock tabs through slots,
+  snap-lock bottoms or how stiff the board is: it says whether something holds a lid, not how hard.
 - Seven box families and two pop-up mechanisms (kirigami blocks and V-folds). Anything else goes
   through your own nets, which only take flat panels joined by straight folds.
 - No artwork: the cut files carry cut, fold and glue lines, not your print design. Put the

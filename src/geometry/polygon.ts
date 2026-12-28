@@ -161,6 +161,15 @@ export function intersectionArea(a: Vec2[], b: Vec2[]): number {
   }
 }
 
+/** Outer rings of the intersection of two polygons (holes ignored). */
+export function intersection(a: Vec2[], b: Vec2[]): Vec2[][] {
+  try {
+    return polygonClipping.intersection(toGeom(a) as any, toGeom(b) as any).map((pg) => pg[0].slice(0, -1) as Vec2[]);
+  } catch {
+    return [];
+  }
+}
+
 export function differenceArea(a: Vec2[], b: Vec2[]): number {
   try {
     return multiArea(polygonClipping.difference(toGeom(a) as any, toGeom(b) as any));

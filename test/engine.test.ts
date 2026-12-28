@@ -142,7 +142,10 @@ test("a hand-written pattern can be checked", () => {
     expect: { main: { bbox: [s, s, s], faces: 6 } },
   });
   const r = validate(p);
-  assert.equal(r.ok, true, r.issues.map((i) => i.message).join("; "));
+  // it folds into a cube, but with no glue and no tuck nothing holds the walls and the lid shut
+  const other = r.issues.filter((i) => i.severity === "error" && !["WALL_NOT_HELD", "LID_NOT_HELD"].includes(i.code));
+  assert.deepEqual(other, [], other.map((i) => i.message).join("; "));
+  assert.deepEqual(r.issues.filter((i) => i.code === "WALL_NOT_HELD").map((i) => i.panels![0]).sort(), ["back", "front", "left", "right"]);
   p.panels.find((x) => x.id === "top")!.angle = 80;
   assert.ok(codes(p).includes("LID_GAP"));
 });

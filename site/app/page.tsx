@@ -51,7 +51,7 @@ export default function Home() {
             <p>
               fold-engine does the geometry. It builds the pattern from a measured template, folds it
               rigidly in 3D and checks that closing edges meet, glue flaps sit flat, lids fit the
-              opening and nothing goes through anything.
+              opening and stay shut, and nothing goes through anything.
             </p>
             <p className="muted">When something is wrong, it says which panel and how many millimetres to change.</p>
             <CheckReport />
