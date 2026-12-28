@@ -1,4 +1,4 @@
-import { Nav, REPO } from "@/components/Nav";
+import { Nav, REPO, GitHubMark } from "@/components/Nav";
 import { Brand } from "@/components/Logo";
 import { HeroStage } from "@/components/HeroStage";
 import { CheckReport } from "@/components/CheckReport";
@@ -26,6 +26,9 @@ export default function Home() {
               <a className="btn btn-kraft" href="/workshop">Open the workshop</a>
               <a className="btn btn-ghost" href="#connect">Use it with your AI</a>
             </div>
+            <p className="source">
+              Open source under the MIT licence. <a href={REPO}><GitHubMark />kenny516/fold-engine on GitHub</a>
+            </p>
           </div>
           <HeroStage />
         </div>
@@ -100,6 +103,10 @@ export default function Home() {
             can list the boxes, make one, check a pattern it wrote itself and export the files.
           </p>
           <ConnectTabs />
+          <p className="contribute">
+            The code, the issues and the contributing guide are on{" "}
+            <a href={REPO}><GitHubMark />GitHub</a>. New box families and fixes are welcome.
+          </p>
         </div>
       </section>
 
@@ -109,7 +116,7 @@ export default function Home() {
         <span className="right">
           <a href="/workshop">Workshop</a>
           <a href="https://fold-engine-mcp.vercel.app/privacy">Privacy</a>
-          <a href={REPO}>GitHub</a>
+          <a className="gh" href={REPO}><GitHubMark />GitHub</a>
         </span>
       </footer>
     </main>

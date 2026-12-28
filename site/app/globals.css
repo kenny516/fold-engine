@@ -557,3 +557,11 @@ details.more summary::-webkit-details-marker { display: none; }
 .minor button { border: 0; background: none; padding: 4px 0; font-size: 13.5px; font-weight: 600; color: var(--kraft-deep); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(168, 122, 76, 0.4); }
 .minor button:hover { text-decoration-color: currentColor; }
 .ws-out .ws-sec + .ws-sec { margin-top: 30px; }
+
+/* links to the repository */
+.gh-mark { width: 1em; height: 1em; flex: none; vertical-align: -0.125em; margin-right: 0.4em; }
+.nav .links a.gh, .foot a.gh { display: inline-flex; align-items: center; }
+.hero .source { margin: 22px 0 0; font-size: 14.5px; color: var(--mat-muted); }
+.hero .source a, .contribute a { white-space: nowrap; color: var(--mat-ink); font-weight: 600; text-decoration: underline; text-decoration-color: rgba(232, 241, 235, 0.35); text-underline-offset: 3px; }
+.hero .source a:hover, .contribute a:hover { text-decoration-color: currentColor; }
+.contribute { margin: 36px 0 0; padding-top: 22px; border-top: 1px solid var(--mat-line-strong); max-width: 64ch; font-size: 15.5px; color: var(--mat-muted); }
