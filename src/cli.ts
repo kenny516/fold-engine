@@ -22,6 +22,7 @@ Usage
   fold-engine card <card.json | example>         Build, check and export a pop-up card
 
 Options
+  --version, -v        Print the installed version
   --out <dir>          Output folder (default ./fold-engine-output)
   --sheet <name|WxH>   Sheet to fit: A4, A3, letter, cricut-12x12... or 500x700
   --formats a,b        svg,cricut,laser,dxf,json,preview (default svg,dxf,json,preview)
@@ -45,6 +46,12 @@ function parse(argv: string[]) {
     } else pos.push(a);
   }
   return { pos, opt };
+}
+
+if (process.argv[2] === "--version" || process.argv[2] === "-v") {
+  const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  console.log(`fold-engine ${version}`);
+  process.exit(0);
 }
 
 const { pos, opt } = parse(process.argv.slice(2));
