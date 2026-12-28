@@ -1,13 +1,18 @@
 # fold-engine
 
 **Give your AI a paper engineer.** fold-engine turns "a box for a 60 × 40 × 100 mm candle"
-or "a pop-up card of an old town" into a dieline that is guaranteed to work: it builds the
-pattern, folds it in 3D, checks every edge, flap, cut and glue tab, and writes cut files for a
-printer, a Cricut, a laser or a die cutter, plus an animated 3D preview.
+or "a pop-up card of an old town" into a dieline that folds: it builds the pattern, folds it in
+3D, checks every edge, flap, cut and glue tab, and writes cut files for a printer, a Cricut, a
+laser or a die cutter, plus an animated 3D preview and step-by-step assembly instructions.
+
+**Try it in your browser:** [fold-engine.vercel.app](https://fold-engine.vercel.app) ·
+**Connect your AI:** `https://fold-engine-mcp.vercel.app/mcp` (MCP, no install, no account)
 
 ![A reverse tuck end box folding itself](docs/images/fold.gif)
 
-Language models are bad at this. On the ORIGAMISPACE benchmark (NeurIPS 2025) the best models
+## Why
+
+Language models are bad at folding. On the ORIGAMISPACE benchmark (NeurIPS 2025) the best models
 predict the folded shape of a pattern about 42% of the time, against 98% for human experts, and
 people pay freelancers to turn AI-made packaging into dielines that actually fold. fold-engine
 does the geometry so the model only has to choose the box and its size, and it answers in a way
@@ -24,6 +29,35 @@ RESULT: NOT READY. 2 problems found. Fix them and check again.
   [ERROR TUCK_TOO_LONG] Top tuck flap sticks 19.6 mm out of the box once folded.
       fix: Make it at least 21 mm shorter.
 ```
+
+## Quick start
+
+Pick the one that fits you. All of them run the same engine.
+
+- **In the browser:** open the [online workshop](https://fold-engine.vercel.app/workshop), pick
+  a box or a pop-up card, set the sizes and download the cut file.
+- **With Claude Code:** install the plugin, then ask for a box.
+
+  ```bash
+  /plugin marketplace add kenny516/fold-engine
+  /plugin install fold-engine@fold-engine
+  ```
+
+  *"Make me a hexagonal box for a candle 70 mm wide and 90 mm high, white board, to cut on my Cricut."*
+- **With any MCP client** (Claude Desktop, Cursor, ...): add the hosted server.
+
+  ```json
+  { "mcpServers": { "fold-engine": { "type": "http", "url": "https://fold-engine-mcp.vercel.app/mcp" } } }
+  ```
+- **From the command line or your own code:** Node.js 20 or later.
+
+  ```bash
+  git clone https://github.com/kenny516/fold-engine && cd fold-engine
+  npm install
+  node dist/cli.js make prism --sides 6 --diameter 70 --height 90 --sheet A3
+  ```
+
+  The cut files and a 3D preview page land in `./fold-engine-output`.
 
 ## What it does
 
@@ -53,11 +87,24 @@ RESULT: NOT READY. 2 problems found. Fix them and check again.
 | ![Octagonal prism box](docs/images/prism.jpg) | ![Counter display](docs/images/display.jpg) |
 | ![Printable dieline](docs/images/dieline.jpg) | ![The checker on a broken pattern](docs/images/checker.jpg) |
 
+## Step-by-step assembly
+
+Every box comes with instructions for each step, in the report and in the 3D preview. In
+step-by-step mode the model holds still, the panels that move are outlined, an arrow shows which
+way each fold goes before it happens, and a tuck flap that slides behind a wall is drawn through it.
+
+| | |
+|---|---|
+| ![Step 6: fold the two top dust flaps in](docs/images/steps-6.jpg) | ![Step 8: close the top, the tuck flap slides inside the front](docs/images/steps-8.jpg) |
+
+The same instructions come back from the MCP tools as text, so an AI can explain the assembly
+to you in its own words.
+
 ## Pop-up cards
 
 ![A kirigami old town opening](docs/images/popup-old-town.gif)
 
-New in 0.2. Describe a card as a list of elements and the engine builds the dieline, opens and
+Describe a card as a list of elements and the engine builds the dieline, opens and
 closes it in 3D, and checks it at every angle:
 
 - **Blocks cut from the card** (kirigami, parallel folds), seen half open at 90°: buildings with
@@ -111,13 +158,8 @@ cards: `old-town`, `castle`, `forest` and `love`.
 
 ## Use it from Claude Code (plugin)
 
-```bash
-/plugin marketplace add kenny516/fold-engine
-/plugin install fold-engine@fold-engine
-```
-
-Then ask: *"Make me a hexagonal box for a candle 70 mm wide and 90 mm high, white board, to cut on my Cricut."*
-Or: *"Make me a pop-up birthday card with a little city skyline, to cut on my Cricut."*
+Install it as shown in the quick start, then ask for a box or a card, for example
+*"Make me a pop-up birthday card with a little city skyline, to cut on my Cricut."*
 The plugin (in [`plugin/`](plugin)) installs nothing on your computer: it ships the
 `designing-packaging` and `designing-popup-cards` skills and connects Claude to the hosted Fold Engine server.
 
@@ -168,8 +210,10 @@ The local server writes files to `./fold-engine-output` unless you pass `out_dir
 
 ## CLI
 
+fold-engine is not on npm yet: clone the repository, run `npm install` (it builds `dist/`),
+then:
+
 ```bash
-npm install && npm run build
 node dist/cli.js list
 node dist/cli.js make telescope --length 120 --width 120 --height 60 --finish black --sheet A3
 node dist/cli.js check my-pattern.json
@@ -268,12 +312,36 @@ every fold, loop and glue tab drifts (it must stay under 0.05 mm), tests every p
 collisions, and folds the card shut to see what sticks out. 120 random cards are generated in the
 tests; each one either passes or reports problems that come with a fix.
 
+## Limits
+
+Worth knowing before you cut a hundred boxes:
+
+- The checks are geometric. Panels are rigid and board thickness is compensated with simple
+  offsets, so curved folds, crash-lock bottoms that spring open and board strength are not modelled.
+- Seven box families and two pop-up mechanisms (kirigami blocks and V-folds). Anything else goes
+  through your own nets, which only take flat panels joined by straight folds.
+- No artwork: the cut files carry cut, fold and glue lines, not your print design. Put the
+  printable SVG under your artwork in your own tool.
+- Pop-up cards are not yet in the step-by-step guide: the card folds itself as it opens.
+- The hosted server is a free Vercel project with no uptime promise. For anything that matters,
+  run the local server or the CLI.
+
+If you cut one, a photo of the result in an issue helps more than anything, especially when
+something did not fit.
+
 ## Roadmap
 
-- Pop-up cards: steps on steps, floating layers, pull tabs and rotating wheels; pop-ups in the online workshop.
-- More families: auto-lock bottom, mailer box, gable box, pillow box.
+- More box families: auto-lock bottom, mailer box, gable box, pillow box.
+- Pop-up cards: steps on steps, floating layers, pull tabs and rotating wheels.
 - Windows and hang tabs, print artwork mapped onto the 3D preview, PDF export.
 - Nesting several copies on a sheet.
+- Publishing the library and CLI on npm.
+
+## Contributing
+
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the code
+is laid out, how to add a box family and what the tests expect. Issues labelled
+`good first issue` are small and well scoped.
 
 ## Development
 
