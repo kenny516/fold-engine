@@ -1,7 +1,7 @@
 // fold-engine hosted server. Built from src/ and remote/src/ by `npm run build`.
 var n=`# Fold Engine privacy policy
 
-Last updated: December 24, 2026
+Last updated: December 28, 2026
 
 This policy covers the hosted Fold Engine server at \`https://fold-engine-mcp.vercel.app\`, which the
 Fold Engine plugin for Claude connects to. Fold Engine is an open source project by kenny516
@@ -29,6 +29,17 @@ those logs. The server does not log the content of MCP requests.
 - **jsDelivr** serves three.js to the 3D preview page in your browser: https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net
 
 The server sets no cookies and uses no analytics or tracking.
+
+## The website
+
+The project website, https://fold-engine.vercel.app, uses Vercel Web Analytics to count page views. It sets no
+cookies. For each page view Vercel records the page path, the referring site, an approximate
+location (country, region, city) and the type of device, operating system and browser. Visitors are
+told apart by a hash of the request that Vercel discards after 24 hours. The site sends only the page
+path, never the box or card kept in the address. Vercel's notes on this:
+https://vercel.com/docs/analytics/privacy-policy
+
+The MCP server itself uses no analytics.
 
 ## Running it yourself
 
