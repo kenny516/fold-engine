@@ -49,10 +49,10 @@ source code (see the README).
 ## Contact
 
 Open an issue at https://github.com/kenny516/fold-engine/issues.
-`;function r(e){let t=new URL(e.url),s=e.headers.get("x-forwarded-host")??t.host;return`${e.headers.get("x-forwarded-proto")??t.protocol.replace(":","")}://${s}`}function i(e){let t=r(e),s=`fold-engine: give your AI a packaging engineer.
+`;function o(e){let t=new URL(e.url),s=e.headers.get("x-forwarded-host")??t.host;return`${e.headers.get("x-forwarded-proto")??t.protocol.replace(":","")}://${s}`}function a(e){let t=o(e),s=`fold-engine: give your AI a packaging engineer.
 
 MCP endpoint (Streamable HTTP): ${t}/mcp
 3D preview: ${t}/preview?t=reverse-tuck-end&p={"length":60,"width":40,"height":100}
 Source and docs: https://github.com/kenny516/fold-engine
 Privacy: ${t}/privacy
-`;return new Response(s,{headers:{"content-type":"text/plain; charset=utf-8"}})}var p=e=>new URL(e.url).pathname.startsWith("/privacy")||new URL(e.url).searchParams.has("privacy")?new Response(n,{headers:{"content-type":"text/plain; charset=utf-8"}}):i(e);export{p as GET};
+`;return new Response(s,{headers:{"content-type":"text/plain; charset=utf-8"}})}var p=e=>new URL(e.url).pathname.startsWith("/privacy")||new URL(e.url).searchParams.has("privacy")?new Response(n,{headers:{"content-type":"text/plain; charset=utf-8"}}):a(e);export{p as GET};
